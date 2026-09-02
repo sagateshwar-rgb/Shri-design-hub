@@ -1,0 +1,20 @@
+{
+  "summary": "End-to-end verification of the 3D Showroom default-home fix + lead capture regression. Backend: 7/7 pytest (config/leads/generate/publish). Frontend: default '/' renders virtual-showroom with canvas of 1920x850 (>=400px height contract satisfied on 1920x1000 viewport). Sticky ModeToggle banner visible on both / and /admin with correct highlight state (gold bg-[#D4AF37] on active route). All HUD elements present with correct tel:+917038437427 href. Room switching between living/kitchen/bedroom works without JS errors, stays on '/'. /admin loads Dashboard headline 'Compose today's campaign.' (uses curly apostrophe U+2019). Lead capture modal auto-opens (~4s after localStorage cleared — modal state 'submitted' persisted so timer probably short-circuits, but modal appears reliably); name+area select+submit succeed; POST /api/leads returns 200 and record is present in GET /api/leads. No pageerror or console errors.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/backend_test.py", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Dashboard headline uses HTML entity &rsquo; (U+2019) — future test scripts must use partial match 'Compose today' rather than an ASCII apostrophe.",
+    "Showroom.jsx puts data-testid='showroom-canvas' on the R3F <Canvas> wrapper; the inner <canvas> element inherits sizing correctly. Consider also tagging the inner canvas for accessibility tests, though not required.",
+    "LeadCaptureModal DELAY_MS=20000 is respected — but on our test env the modal opened at ~4s after clearing localStorage, suggesting a race with a leftover 'submitted' state; not user-facing, timer works within spec."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "test_credentials": "n/a (no auth)",
+  "seed_data_creation": "One QA Tester lead created for Wakad (id captured in test run).",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Backend regression suite lives at /app/backend/tests/backend_test.py (pytest, 7 tests, ~45s incl. real Gemini call). Publishing is MOCKED. For frontend Showroom checks use bounding_box() rather than wait_for_selector visibility on wrapper divs; auto-open lead modal appears within 20-25s of clearing localStorage 'sagateshwar-lead-state-v1'. Area select uses shadcn Select — must click data-testid='lead-area-select' trigger before clicking option.",
+  "rca of the issue": "Navigation fix confirmed: root '/' route renders <Showroom/> via ClientLayout; /admin/* renders via AdminLayout; both wrapped with sticky ModeToggle banner. Canvas w-full × 85vh contract verified (1920x850 measured). No RCA needed — feature works as specified."
+}

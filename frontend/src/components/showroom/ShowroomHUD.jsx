@@ -84,7 +84,7 @@ export default function ShowroomHUD({ room, setRoom, hotspot, setHotspot }) {
   return (
     <>
       {/* Helper tag top-center */}
-      <div className="absolute top-20 left-1/2 -translate-x-1/2 z-30 pointer-events-none hidden md:block">
+      <div className="absolute top-4 left-1/2 -translate-x-1/2 z-30 pointer-events-none hidden md:block">
         <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#0A0A0A]/80 backdrop-blur border border-[#2A2A2A] text-[11px] text-[#a0a0a0] tracking-[0.14em] uppercase">
           <Hand size={13} className="text-[#D4AF37]" />
           Drag to look around · Tap the dots for craft detail
@@ -93,7 +93,7 @@ export default function ShowroomHUD({ room, setRoom, hotspot, setHotspot }) {
 
       {/* Room selector (left) */}
       <div
-        className="absolute top-24 md:top-32 left-4 md:left-8 z-30 flex flex-col gap-2"
+        className="absolute top-16 md:top-20 left-4 md:left-8 z-30 flex flex-col gap-2"
         data-testid="room-selector"
       >
         <RoomPill
@@ -120,7 +120,7 @@ export default function ShowroomHUD({ room, setRoom, hotspot, setHotspot }) {
       </div>
 
       {/* Brand card (right, hidden on small screens) */}
-      <div className="absolute top-24 md:top-32 right-4 md:right-8 z-30 hidden lg:flex flex-col items-end max-w-xs">
+      <div className="absolute top-16 md:top-20 right-4 md:right-8 z-30 hidden lg:flex flex-col items-end max-w-xs pointer-events-none">
         <div className="text-[10px] uppercase tracking-[0.28em] text-[#D4AF37]">
           Virtual Showroom
         </div>
@@ -136,7 +136,7 @@ export default function ShowroomHUD({ room, setRoom, hotspot, setHotspot }) {
       <a
         href={`tel:+91${BRAND.phoneDigits}`}
         data-testid="cta-book-site-visit"
-        className="fixed bottom-6 left-4 md:left-8 z-40 group inline-flex items-center gap-3 pl-2 pr-5 py-2 rounded-full bg-[#D4AF37] text-[#0A0A0A] shadow-[0_20px_50px_-15px_rgba(212,175,55,0.55)] hover:bg-[#F0C84B] transition-colors"
+        className="absolute bottom-6 left-4 md:left-8 z-40 group inline-flex items-center gap-3 pl-2 pr-5 py-2 rounded-full bg-[#D4AF37] text-[#0A0A0A] shadow-[0_20px_50px_-15px_rgba(212,175,55,0.55)] hover:bg-[#F0C84B] transition-colors"
       >
         <span className="w-10 h-10 rounded-full bg-[#0A0A0A] text-[#D4AF37] flex items-center justify-center">
           <Phone size={18} weight="fill" />
@@ -148,7 +148,7 @@ export default function ShowroomHUD({ room, setRoom, hotspot, setHotspot }) {
       </a>
 
       {/* Bottom-right: WhatsApp launcher */}
-      <div className="fixed bottom-6 right-4 md:right-8 z-40 flex flex-col items-end gap-3">
+      <div className="absolute bottom-6 right-4 md:right-8 z-40 flex flex-col items-end gap-3">
         {waOpen && (
           <div
             className="bg-[#0A0A0A] border border-[#2A2A2A] rounded-2xl p-3 w-64 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.6)] fade-in"

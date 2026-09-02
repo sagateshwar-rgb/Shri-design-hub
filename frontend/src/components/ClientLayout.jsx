@@ -2,13 +2,15 @@ import { Outlet } from "react-router-dom";
 import ModeToggle from "@/components/ModeToggle";
 
 /**
- * Fullscreen client-facing shell — no sidebar, just the mode toggle floating on top.
+ * Client shell: sticky banner at the top, page content below. No sidebar.
  */
 export default function ClientLayout() {
   return (
-    <div className="min-h-screen bg-[#0A0A0A] text-[#F5F5F5] relative">
+    <div className="min-h-screen bg-[#0A0A0A] text-[#F5F5F5] flex flex-col">
       <ModeToggle />
-      <Outlet />
+      <div className="flex-1 min-h-0">
+        <Outlet />
+      </div>
     </div>
   );
 }
