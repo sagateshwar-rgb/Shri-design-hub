@@ -1,11 +1,10 @@
 import "@/App.css";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Toaster } from "sonner";
-import ClientLayout from "@/components/ClientLayout";
-import AdminLayout from "@/components/AdminLayout";
-import Showroom from "@/pages/Showroom";
+import AppLayout from "@/components/AppLayout";
 import Dashboard from "@/pages/Dashboard";
 import History from "@/pages/History";
+import Leads from "@/pages/Leads";
 import Settings from "@/pages/Settings";
 
 export default function App() {
@@ -13,13 +12,11 @@ export default function App() {
     <div className="App dark">
       <BrowserRouter>
         <Routes>
-          <Route element={<ClientLayout />}>
-            <Route path="/" element={<Showroom />} />
-          </Route>
-          <Route element={<AdminLayout />}>
-            <Route path="/admin" element={<Dashboard />} />
-            <Route path="/admin/history" element={<History />} />
-            <Route path="/admin/settings" element={<Settings />} />
+          <Route element={<AppLayout />}>
+            <Route path="/" element={<Dashboard />} />
+            <Route path="/leads" element={<Leads />} />
+            <Route path="/history" element={<History />} />
+            <Route path="/settings" element={<Settings />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
