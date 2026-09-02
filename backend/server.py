@@ -164,6 +164,23 @@ class Settings(BaseModel):
     landmarks: Dict[str, str] = Field(default_factory=dict)
 
 
+class LeadCreate(BaseModel):
+    name: str
+    area: str
+    interest: Optional[str] = None
+    source: str = "virtual-showroom"
+
+
+class Lead(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    name: str
+    area: str
+    interest: Optional[str] = None
+    source: str = "virtual-showroom"
+    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+
 # ---------------- Startup ----------------
 @app.on_event("startup")
 async def _startup():
@@ -552,7 +569,38 @@ async def stats():
             if ch in by_channel:
                 by_channel[ch] += 1
     images = await db.files.count_documents({"is_deleted": False})
-    return {"total_campaigns": total, "by_channel": by_channel, "total_images": images}
+    leads = await db.leads.count_documents({})
+    return {
+        "total_campaigns": total,
+        "by_channel": by_channel,
+        "total_images": images,
+        "total_leads": leads,
+    }
+
+
+# ---- Leads ----
+@api_router.post("/leads", response_model=Lead)
+async def create_lead(payload: LeadCreate):
+    name = payload.name.strip()
+    area = payload.area.strip()
+    if not name or len(name) < 2:
+        raise HTTPException(status_code=400, detail="Please share your name")
+    if not area:
+        raise HTTPException(status_code=400, detail="Please pick your Pune area")
+    lead = Lead(
+        name=name,
+        area=area,
+        interest=(payload.interest or "").strip() or None,
+        source=payload.source or "virtual-showroom",
+    )
+    await db.leads.insert_one(lead.model_dump())
+    return lead
+
+
+@api_router.get("/leads", response_model=List[Lead])
+async def list_leads():
+    docs = await db.leads.find({}, {"_id": 0}).sort("created_at", -1).to_list(500)
+    return [Lead(**d) for d in docs]
 
 
 app.include_router(api_router)

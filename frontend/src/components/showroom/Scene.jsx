@@ -192,9 +192,13 @@ function CameraRig({ room, orbitRef }) {
     if (room === "living") {
       targetPos.set(-0.5, 2.8, 7.5);
       targetLook.set(-3.2, 1.2, -2.5);
-    } else {
+    } else if (room === "kitchen") {
       targetPos.set(6.5, 2.8, 7.0);
       targetLook.set(5, 1.0, -2.0);
+    } else {
+      // bedroom — face the wardrobe head-on
+      targetPos.set(-11, 2.4, 5.0);
+      targetLook.set(-11, 1.5, -3.0);
     }
 
     cam.position.lerp(targetPos, 0.055);
@@ -205,7 +209,144 @@ function CameraRig({ room, orbitRef }) {
   return null;
 }
 
-// ------- Main scene --------
+/** Bed platform + headboard for the bedroom preset */
+function Bed({ position }) {
+  return (
+    <group position={position}>
+      {/* Platform */}
+      <mesh position={[0, 0.3, 0]} castShadow receiveShadow>
+        <boxGeometry args={[3.2, 0.4, 4.2]} />
+        <meshStandardMaterial color="#2a1f18" roughness={0.7} />
+      </mesh>
+      {/* Mattress */}
+      <mesh position={[0, 0.62, 0]} castShadow>
+        <boxGeometry args={[3.0, 0.25, 4.0]} />
+        <meshStandardMaterial color="#d8cfbf" roughness={0.9} />
+      </mesh>
+      {/* Bedspread accent */}
+      <mesh position={[0, 0.76, 1.2]} castShadow>
+        <boxGeometry args={[3.0, 0.02, 1.4]} />
+        <meshStandardMaterial color="#3a2a1e" roughness={0.85} />
+      </mesh>
+      {/* Pillows */}
+      {[-0.75, 0.75].map((x) => (
+        <mesh key={x} position={[x, 0.82, -1.3]} castShadow>
+          <boxGeometry args={[1.1, 0.18, 0.6]} />
+          <meshStandardMaterial color="#f2ecdf" roughness={0.95} />
+        </mesh>
+      ))}
+      {/* Headboard */}
+      <mesh position={[0, 1.3, -2.05]} castShadow>
+        <boxGeometry args={[3.4, 2.0, 0.15]} />
+        <meshStandardMaterial color="#2a1a12" roughness={0.7} />
+      </mesh>
+      {/* Headboard panels — fluted accent */}
+      {Array.from({ length: 10 }).map((_, i) => (
+        <mesh key={i} position={[-1.5 + i * 0.33, 1.3, -1.97]}>
+          <boxGeometry args={[0.15, 1.9, 0.05]} />
+          <meshStandardMaterial color="#3a2a1e" roughness={0.55} metalness={0.15} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+/**
+ * Fluted Glass Wardrobe — tall carcase with a row of translucent fluted glass shutters
+ * and slim gold handles. This is the star of the bedroom preset.
+ */
+function FlutedGlassWardrobe({ position }) {
+  const shutterCount = 4;
+  const shutterWidth = 0.88;
+  const totalWidth = shutterWidth * shutterCount;
+  const height = 2.6;
+  return (
+    <group position={position}>
+      {/* Carcase back */}
+      <mesh position={[0, height / 2, -0.29]} castShadow receiveShadow>
+        <boxGeometry args={[totalWidth + 0.08, height, 0.05]} />
+        <meshStandardMaterial color="#161311" roughness={0.85} />
+      </mesh>
+      {/* Frame top */}
+      <mesh position={[0, height + 0.02, 0]} castShadow>
+        <boxGeometry args={[totalWidth + 0.1, 0.06, 0.7]} />
+        <meshStandardMaterial color="#0f0d0b" roughness={0.4} metalness={0.4} />
+      </mesh>
+      {/* Frame bottom */}
+      <mesh position={[0, 0.03, 0]} castShadow>
+        <boxGeometry args={[totalWidth + 0.1, 0.06, 0.7]} />
+        <meshStandardMaterial color="#0f0d0b" roughness={0.4} metalness={0.4} />
+      </mesh>
+
+      {/* Shutters — each with fluted glass ribs */}
+      {Array.from({ length: shutterCount }).map((_, i) => {
+        const x = -totalWidth / 2 + shutterWidth / 2 + i * shutterWidth;
+        return (
+          <group key={i} position={[x, height / 2, 0.24]}>
+            {/* Frame */}
+            <mesh castShadow>
+              <boxGeometry args={[shutterWidth - 0.03, height - 0.06, 0.05]} />
+              <meshStandardMaterial
+                color="#241a12"
+                roughness={0.5}
+                metalness={0.25}
+              />
+            </mesh>
+            {/* Glass fill (translucent warm) */}
+            <mesh position={[0, 0, 0.03]}>
+              <boxGeometry args={[shutterWidth - 0.12, height - 0.14, 0.02]} />
+              <meshPhysicalMaterial
+                color="#d8c48a"
+                transmission={0.75}
+                thickness={0.3}
+                roughness={0.35}
+                metalness={0}
+                ior={1.45}
+                transparent
+                opacity={0.55}
+              />
+            </mesh>
+            {/* Fluted vertical ribs on the glass */}
+            {Array.from({ length: 7 }).map((__, j) => (
+              <mesh
+                key={j}
+                position={[
+                  -(shutterWidth - 0.16) / 2 + j * ((shutterWidth - 0.16) / 6),
+                  0,
+                  0.05,
+                ]}
+              >
+                <boxGeometry args={[0.03, height - 0.2, 0.02]} />
+                <meshStandardMaterial
+                  color="#f2d8a0"
+                  emissive="#e2b96a"
+                  emissiveIntensity={0.15}
+                  roughness={0.35}
+                  metalness={0.35}
+                  transparent
+                  opacity={0.7}
+                />
+              </mesh>
+            ))}
+            {/* Gold slim handle */}
+            <mesh position={[shutterWidth * 0.35, -height * 0.15, 0.07]}>
+              <boxGeometry args={[0.04, 0.55, 0.03]} />
+              <meshStandardMaterial
+                color="#D4AF37"
+                emissive="#D4AF37"
+                emissiveIntensity={0.35}
+                metalness={1}
+                roughness={0.18}
+              />
+            </mesh>
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+
+// -------- End bedroom pieces --------
 
 export default function Scene({ room, onHotspotClick }) {
   const orbitRef = useRef(null);
@@ -235,6 +376,12 @@ export default function Scene({ room, onHotspotClick }) {
       <CoveLight position={[5, 4.85, -3.5]} size={[5.2, 0.06, 0.3]} />
       <CoveLight position={[-3, 4.85, 2]} size={[6, 0.06, 0.3]} />
       <CoveLight position={[5, 4.85, 2]} size={[5.2, 0.06, 0.3]} />
+      {/* Bedroom coves */}
+      <CoveLight position={[-11, 4.85, -3.5]} size={[5.5, 0.06, 0.3]} />
+      <CoveLight position={[-11, 4.85, 2]} size={[5.5, 0.06, 0.3]} />
+      {/* Extra warm point lights for the bedroom */}
+      <pointLight position={[-11, 4.3, 0]} color="#f4c274" intensity={95} distance={20} decay={2} />
+      <pointLight position={[-11, 4.3, 3]} color="#f5c070" intensity={35} distance={16} decay={2} />
 
       <Floor />
       <Ceiling />
@@ -249,8 +396,14 @@ export default function Scene({ room, onHotspotClick }) {
         <meshStandardMaterial color="#1c1815" roughness={0.85} />
       </mesh>
 
-      {/* Left side wall */}
-      <mesh position={[-7.5, 2.5, 0]} rotation={[0, Math.PI / 2, 0]}>
+      {/* Bedroom back wall (warm textured) */}
+      <mesh position={[-11, 2.5, -3.8]}>
+        <boxGeometry args={[7, 5, 0.08]} />
+        <meshStandardMaterial color="#1a1310" roughness={0.9} />
+      </mesh>
+
+      {/* Left side wall (pushed further left to accommodate bedroom) */}
+      <mesh position={[-14.5, 2.5, 0]} rotation={[0, Math.PI / 2, 0]}>
         <boxGeometry args={[8, 5, 0.08]} />
         <meshStandardMaterial color="#141210" roughness={0.9} />
       </mesh>
@@ -266,6 +419,10 @@ export default function Scene({ room, onHotspotClick }) {
 
       {/* Kitchen furniture */}
       <KitchenIsland position={[5, 0, -1.2]} />
+
+      {/* Bedroom furniture */}
+      <FlutedGlassWardrobe position={[-11, 0, -3.4]} />
+      <Bed position={[-8.8, 0, -1.0]} />
 
       {/* Hotspots */}
       <Hotspot
@@ -285,6 +442,19 @@ export default function Scene({ room, onHotspotClick }) {
         label="45-Day Handover"
         testid="hotspot-handover"
         onClick={() => onHotspotClick("handover")}
+      />
+      {/* Bedroom hotspots */}
+      <Hotspot
+        position={[-11, 1.6, -3.1]}
+        label="Fluted Glass Panels"
+        testid="hotspot-fluted-glass"
+        onClick={() => onHotspotClick("fluted-glass")}
+      />
+      <Hotspot
+        position={[-9.5, 0.6, -3.0]}
+        label="Soft-Close Hettich Slides"
+        testid="hotspot-hettich-slides"
+        onClick={() => onHotspotClick("hettich-slides")}
       />
 
       <CameraRig room={room} orbitRef={orbitRef} />

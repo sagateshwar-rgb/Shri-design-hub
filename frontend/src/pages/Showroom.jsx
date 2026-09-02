@@ -2,6 +2,7 @@ import { Suspense, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import Scene from "@/components/showroom/Scene";
 import ShowroomHUD from "@/components/showroom/ShowroomHUD";
+import LeadCaptureModal from "@/components/showroom/LeadCaptureModal";
 
 export default function Showroom() {
   const [room, setRoom] = useState("living");
@@ -28,6 +29,7 @@ export default function Showroom() {
         hotspot={hotspot}
         setHotspot={setHotspot}
       />
+      <LeadCaptureModal />
     </div>
   );
 }

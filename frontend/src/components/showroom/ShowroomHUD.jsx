@@ -12,11 +12,14 @@ import {
   Cube,
   CookingPot,
   Armchair,
+  Bed,
   Hand,
   MapPin,
   ShieldCheck,
   Certificate,
   Clock,
+  Sparkle,
+  ArrowsInLineHorizontal,
 } from "@phosphor-icons/react";
 import { BRAND } from "@/lib/constants";
 
@@ -46,6 +49,22 @@ const HOTSPOTS = {
     body:
       "From the day drawings are frozen, Ashok Kumar signs a 45-day handover on paper. Milestone updates every week, owner-led final QC walkthrough, keys in hand — or delay penalty on us.",
     proof: "Written commitment · owner-led QC · milestone tracker",
+  },
+  "fluted-glass": {
+    title: "Fluted Glass on Marine-Ply Carcase",
+    icon: Sparkle,
+    kicker: "The signature",
+    body:
+      "Every shutter is a real 5mm cast fluted-glass panel bonded to a BWP Marine-Ply frame — soft golden light diffuses through vertical ribs while the interior stays private. Aluminium seaming, mitre joints, zero silicone gunk.",
+    proof: "5mm cast glass · aluminium seaming · concealed hinges",
+  },
+  "hettich-slides": {
+    title: "Soft-Close Hettich Runners",
+    icon: ArrowsInLineHorizontal,
+    kicker: "The mechanics",
+    body:
+      "Every drawer and inner unit rides on genuine Hettich Quadro / Hafele Nova telescopic slides — 30 kg dynamic load, whisper-close every time, 10-year lifecycle. No site-market clones.",
+    proof: "30 kg load · 80,000-cycle rated · imported hardware",
   },
 };
 
@@ -90,6 +109,13 @@ export default function ShowroomHUD({ room, setRoom, hotspot, setHotspot }) {
           icon={CookingPot}
           label="Kitchen"
           testid="room-btn-kitchen"
+        />
+        <RoomPill
+          active={room === "bedroom"}
+          onClick={() => setRoom("bedroom")}
+          icon={Bed}
+          label="Bedroom"
+          testid="room-btn-bedroom"
         />
       </div>
 
