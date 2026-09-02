@@ -1,0 +1,72 @@
+{
+  "theme": "dark",
+  "typography": {
+    "headings": "Playfair Display",
+    "body": "Manrope",
+    "notes": "Use Playfair Display for large brand text or prominent section headers to convey luxury. Use Manrope for standard UI elements and dashboard data readability. Avoid Inter."
+  },
+  "colors": {
+    "background": "#0A0A0A",
+    "surface": "#121212",
+    "border": "#2A2A2A",
+    "primary": "#D4AF37",
+    "primary_hover": "#F0C84B",
+    "text_primary": "#F5F5F5",
+    "text_secondary": "#A0A0A0",
+    "notes": "Luxury modern dark mode with gold accents. Do not use generic SaaS blues or full-screen gradients. Keep contrast high."
+  },
+  "visual_enhancers": {
+    "shadows": "Minimalist. Rely on 1px subtle borders (border-[#2A2A2A]) and gold accents for hierarchy rather than soft shadows.",
+    "border_radius": "Subtle roundness, max 8px for cards and buttons (rounded-md or rounded-lg). Sharp luxury feel.",
+    "surfaces": "Use flat solid surfaces for dashboard cards. Avoid glassmorphism to keep data clear. 1px gold border on active/hover states."
+  },
+  "grids": {
+    "dashboard_layout": "High Density Grid (Mode B). grid-cols-1 md:grid-cols-3 lg:grid-cols-4 with gap-6. Include side navigation and top bar structure.",
+    "cards": "Dense, compact spacing inside cards (p-6) with explicit text hierarchy and left-aligned text."
+  },
+  "components": {
+    "uploader": "Drag-and-drop zone with dashed border, gold hover state, and clear Phosphor icon.",
+    "dropdowns": "Shadcn select component customized with dark background (#121212) and gold active/focus states. Never transparent.",
+    "tabs": "Shadcn tabs for 'Generated Content Preview Tabs'. Gold underline or active background for selected tab.",
+    "buttons": "Primary CTA buttons (Generate, Publish) should use #D4AF37 background with #0A0A0A text. Secondary actions outlined with gold.",
+    "table": "Shadcn table for Campaign History. Clean row borders, no zebra striping, subtle gold hover on rows."
+  },
+  "image_urls": [
+    {
+      "url": "https://images.unsplash.com/photo-1682662044733-9120471befc7?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA3MDB8MHwxfHNlYXJjaHwyfHxsdXh1cnklMjBtb2R1bGFyJTIwa2l0Y2hlbnxlbnwwfHx8fDE3ODgzNTE0MjF8MA&ixlib=rb-4.1.0&q=85",
+      "category": "placeholder",
+      "description": "Luxury Modular Kitchen for history/preview dummy data"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1649361811423-a55616f7ab11?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODd8MHwxfHNlYXJjaHwzfHxtb2Rlcm4lMjB3YXJkcm9iZSUyMGludGVyaW9yfGVufDB8fHx8MTc4ODM1MTQyMXww&ixlib=rb-4.1.0&q=85",
+      "category": "placeholder",
+      "description": "Modern Wardrobe Interior for history/preview dummy data"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1724582586495-d050726cf354?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NzV8MHwxfHNlYXJjaHwxfHxtaW5pbWFsaXN0JTIwdHYlMjB1bml0JTIwbGl2aW5nJTIwcm9vbXxlbnwwfHx8fDE3ODgzNTE0MjF8MA&ixlib=rb-4.1.0&q=85",
+      "category": "placeholder",
+      "description": "Minimalist TV Unit for history/preview dummy data"
+    }
+  ],
+  "instructions_to_main_agent": [
+    "Build a luxury admin dashboard using a sidebar navigation. Set the global theme to dark mode.",
+    "Implement an Image Uploader component visually (drag-and-drop zone).",
+    "Add Dropdowns for Categories (Acoustic Slatted TV Unit, Anti-Scratch Acrylic Kitchen, Fluted Glass Wardrobe, Minimalist Cove False Ceiling, Space-Saving Murphy Bed) and Locations (Wakad, Hinjewadi, Moshi, Ravet, Pimple Saudagar, PCMC, Chakan).",
+    "Implement an AI Generation trigger button that reveals Tabs with 3 generated assets preview (Blog HTML, GBP local update, Meta caption). Use the defined brand guardrails.",
+    "Include 'Publish to Blogger', 'Update Google Business Profile', 'Post to Facebook & Instagram' action buttons in the preview.",
+    "Create a 'Campaign History' table showing published posts with timestamps to prevent duplicates.",
+    "Create a settings page for secure API configurations.",
+    "Ensure all interactive elements have data-testid attributes.",
+    "Apply Playfair Display for prominent brand headings and Manrope for general dashboard text. Apply dark theme with #D4AF37 accents.",
+    "Install and use Phosphor Icons (@phosphor-icons/react) for dashboard icons."
+  ],
+  "UNIVERSAL GUIDELINES FOR MAIN AGENT": [
+    "Prioritize using pre-existing components from src/components/ui when applicable.",
+    "Do not apply global 'transition: all'.",
+    "Do not center-align the app container globally.",
+    "Use sonner for toast notifications.",
+    "Include data-testid attributes on all interactive elements (e.g., data-testid='generate-ai-button').",
+    "Never use generic AI assistant emoji icons.",
+    "For .js files, ensure valid JSX syntax is used when writing React components."
+  ]
+}

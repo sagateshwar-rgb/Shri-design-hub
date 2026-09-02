@@ -1,0 +1,108 @@
+import { useState } from "react";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
+import { Copy, Check, Code, Storefront, InstagramLogo } from "@phosphor-icons/react";
+import { toast } from "sonner";
+
+function CopyButton({ text, testid }) {
+  const [copied, setCopied] = useState(false);
+  const doCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(text || "");
+      setCopied(true);
+      toast.success("Copied to clipboard");
+      setTimeout(() => setCopied(false), 1600);
+    } catch {
+      toast.error("Copy failed");
+    }
+  };
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={doCopy}
+      data-testid={testid}
+      className="border-[#2A2A2A] text-[#F5F5F5] hover:bg-[#141414] hover:text-[#D4AF37] hover:border-[#D4AF37]"
+    >
+      {copied ? <Check size={14} weight="bold" /> : <Copy size={14} weight="bold" />}
+      <span className="ml-1.5 text-xs">{copied ? "Copied" : "Copy"}</span>
+    </Button>
+  );
+}
+
+export default function GeneratedPreview({ assets }) {
+  return (
+    <Tabs defaultValue="blog" className="w-full">
+      <TabsList className="bg-[#0f0f0f] border border-[#2A2A2A] p-1 h-auto rounded-md">
+        <TabsTrigger
+          value="blog"
+          data-testid="tab-blog"
+          className="data-[state=active]:bg-[#D4AF37] data-[state=active]:text-[#0A0A0A] text-[#a0a0a0] text-xs gap-1.5 px-4 py-2"
+        >
+          <Code size={14} weight="bold" /> Blog Post
+        </TabsTrigger>
+        <TabsTrigger
+          value="gbp"
+          data-testid="tab-gbp"
+          className="data-[state=active]:bg-[#D4AF37] data-[state=active]:text-[#0A0A0A] text-[#a0a0a0] text-xs gap-1.5 px-4 py-2"
+        >
+          <Storefront size={14} weight="bold" /> Google Business
+        </TabsTrigger>
+        <TabsTrigger
+          value="social"
+          data-testid="tab-social"
+          className="data-[state=active]:bg-[#D4AF37] data-[state=active]:text-[#0A0A0A] text-[#a0a0a0] text-xs gap-1.5 px-4 py-2"
+        >
+          <InstagramLogo size={14} weight="bold" /> Meta Caption
+        </TabsTrigger>
+      </TabsList>
+
+      <TabsContent value="blog" className="mt-5">
+        <div className="flex items-center justify-between mb-3">
+          <div>
+            <div className="text-xs uppercase tracking-[0.22em] text-[#D4AF37]">SEO Blog Post</div>
+            <div className="text-xs text-[#7a7a7a] mt-1">Rendered HTML preview · ready for Blogger</div>
+          </div>
+          <CopyButton text={assets.blog_html} testid="copy-blog" />
+        </div>
+        <div
+          className="blog-preview rounded-md border border-[#2A2A2A] bg-[#0f0f0f] p-6 max-h-[520px] overflow-y-auto fade-in"
+          data-testid="preview-blog"
+          dangerouslySetInnerHTML={{ __html: assets.blog_html }}
+        />
+      </TabsContent>
+
+      <TabsContent value="gbp" className="mt-5">
+        <div className="flex items-center justify-between mb-3">
+          <div>
+            <div className="text-xs uppercase tracking-[0.22em] text-[#D4AF37]">Google Business Update</div>
+            <div className="text-xs text-[#7a7a7a] mt-1">~100 words · local, warm tone</div>
+          </div>
+          <CopyButton text={assets.gbp_update} testid="copy-gbp" />
+        </div>
+        <div
+          className="rounded-md border border-[#2A2A2A] bg-[#0f0f0f] p-6 leading-relaxed text-[#C7C7C7] fade-in"
+          data-testid="preview-gbp"
+        >
+          {assets.gbp_update}
+        </div>
+      </TabsContent>
+
+      <TabsContent value="social" className="mt-5">
+        <div className="flex items-center justify-between mb-3">
+          <div>
+            <div className="text-xs uppercase tracking-[0.22em] text-[#D4AF37]">Instagram · Facebook</div>
+            <div className="text-xs text-[#7a7a7a] mt-1">Caption + 15 localized Pune hashtags</div>
+          </div>
+          <CopyButton text={assets.social_caption} testid="copy-social" />
+        </div>
+        <div
+          className="rounded-md border border-[#2A2A2A] bg-[#0f0f0f] p-6 whitespace-pre-wrap leading-relaxed text-[#C7C7C7] fade-in"
+          data-testid="preview-social"
+        >
+          {assets.social_caption}
+        </div>
+      </TabsContent>
+    </Tabs>
+  );
+}
