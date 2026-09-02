@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Key, ShieldCheck, Sparkle, Info, MapPin, ArrowCounterClockwise } from "@phosphor-icons/react";
+import { Key, ShieldCheck, Sparkle, Info, MapPin, ArrowCounterClockwise, Storefront, LinkSimple } from "@phosphor-icons/react";
 import { API, BRAND, LOCATIONS } from "@/lib/constants";
 
 export default function Settings() {
@@ -15,8 +15,11 @@ export default function Settings() {
   const [useEmergent, setUseEmergent] = useState(true);
   const [landmarks, setLandmarks] = useState({});
   const [defaults, setDefaults] = useState({});
+  const [googleMapsUrl, setGoogleMapsUrl] = useState("");
+  const [googleReviewUrl, setGoogleReviewUrl] = useState("");
   const [saving, setSaving] = useState(false);
   const [savingLandmarks, setSavingLandmarks] = useState(false);
+  const [savingLinks, setSavingLinks] = useState(false);
 
   useEffect(() => {
     axios
@@ -25,6 +28,8 @@ export default function Settings() {
         setKey(data.gemini_api_key || "");
         setUseEmergent(data.use_emergent_key !== false);
         setLandmarks(data.landmarks || {});
+        setGoogleMapsUrl(data.google_maps_url || "");
+        setGoogleReviewUrl(data.google_review_url || "");
       })
       .catch(() => {});
     axios
@@ -33,14 +38,18 @@ export default function Settings() {
       .catch(() => {});
   }, []);
 
+  const buildPayload = () => ({
+    gemini_api_key: key || null,
+    use_emergent_key: useEmergent,
+    landmarks,
+    google_maps_url: googleMapsUrl.trim() || null,
+    google_review_url: googleReviewUrl.trim() || null,
+  });
+
   const save = async () => {
     setSaving(true);
     try {
-      await axios.post(`${API}/settings`, {
-        gemini_api_key: key || null,
-        use_emergent_key: useEmergent,
-        landmarks,
-      });
+      await axios.post(`${API}/settings`, buildPayload());
       toast.success("Settings saved");
     } catch {
       toast.error("Could not save");
@@ -52,16 +61,24 @@ export default function Settings() {
   const saveLandmarks = async () => {
     setSavingLandmarks(true);
     try {
-      await axios.post(`${API}/settings`, {
-        gemini_api_key: key || null,
-        use_emergent_key: useEmergent,
-        landmarks,
-      });
+      await axios.post(`${API}/settings`, buildPayload());
       toast.success("Landmark cues saved");
     } catch {
       toast.error("Could not save landmarks");
     } finally {
       setSavingLandmarks(false);
+    }
+  };
+
+  const saveLinks = async () => {
+    setSavingLinks(true);
+    try {
+      await axios.post(`${API}/settings`, buildPayload());
+      toast.success("Google links saved");
+    } catch {
+      toast.error("Could not save links");
+    } finally {
+      setSavingLinks(false);
     }
   };
 
@@ -128,6 +145,75 @@ export default function Settings() {
             className="bg-[#D4AF37] text-[#0A0A0A] hover:bg-[#F0C84B] font-semibold px-6 h-11"
           >
             {saving ? "Saving…" : "Save Settings"}
+          </Button>
+        </div>
+      </Card>
+
+      {/* Google Business Profile links */}
+      <Card
+        className="bg-[#0f0f0f] border-[#D4AF37]/50 p-8 mb-6"
+        data-testid="google-links-card"
+      >
+        <div className="flex items-center gap-2 mb-2">
+          <Storefront size={18} weight="fill" className="text-[#D4AF37]" />
+          <div className="text-sm font-medium text-[#F5F5F5]">
+            Google Business Profile Links
+          </div>
+        </div>
+        <p className="text-xs text-[#7a7a7a] mb-6 max-w-2xl">
+          Paste the real Google Maps + review shortlinks below. Every "View on Google Maps" button and every WhatsApp review request across the app will use these. Leave blank to fall back to a Google Maps search for {BRAND.name}.
+        </p>
+
+        <div className="space-y-5">
+          <div>
+            <Label className="text-[10px] uppercase tracking-[0.22em] text-[#D4AF37] flex items-center gap-2 mb-2">
+              <Storefront size={12} weight="fill" />
+              Google Business Profile (Maps) URL
+            </Label>
+            <Input
+              value={googleMapsUrl}
+              onChange={(e) => setGoogleMapsUrl(e.target.value)}
+              placeholder="https://maps.app.goo.gl/... or https://www.google.com/maps/place/..."
+              data-testid="input-google-maps-url"
+              className="bg-[#141414] border-[#2A2A2A] text-[#F5F5F5] h-11 focus-visible:ring-[#D4AF37] focus-visible:ring-1 text-sm"
+            />
+            <div className="mt-2 flex items-start gap-2 text-[11px] text-[#7a7a7a]">
+              <Info size={12} className="mt-0.5 shrink-0" />
+              <span>
+                Open your listing on Google Maps → tap Share → Copy link.
+              </span>
+            </div>
+          </div>
+
+          <div>
+            <Label className="text-[10px] uppercase tracking-[0.22em] text-[#D4AF37] flex items-center gap-2 mb-2">
+              <LinkSimple size={12} weight="fill" />
+              Direct Google Review Shortlink
+            </Label>
+            <Input
+              value={googleReviewUrl}
+              onChange={(e) => setGoogleReviewUrl(e.target.value)}
+              placeholder="https://g.page/r/.../review"
+              data-testid="input-google-review-url"
+              className="bg-[#141414] border-[#2A2A2A] text-[#F5F5F5] h-11 focus-visible:ring-[#D4AF37] focus-visible:ring-1 text-sm"
+            />
+            <div className="mt-2 flex items-start gap-2 text-[11px] text-[#7a7a7a]">
+              <Info size={12} className="mt-0.5 shrink-0" />
+              <span>
+                Grab the "Ask for reviews" shortlink from your Google Business dashboard so customers land straight on the star selector.
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-8 flex justify-end">
+          <Button
+            onClick={saveLinks}
+            disabled={savingLinks}
+            data-testid="save-google-links-button"
+            className="bg-[#D4AF37] text-[#0A0A0A] hover:bg-[#F0C84B] font-semibold px-6 h-11"
+          >
+            {savingLinks ? "Saving…" : "Save Google Links"}
           </Button>
         </div>
       </Card>

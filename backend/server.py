@@ -202,6 +202,8 @@ class Settings(BaseModel):
     gemini_api_key: Optional[str] = None
     use_emergent_key: bool = True
     landmarks: Dict[str, str] = Field(default_factory=dict)
+    google_maps_url: Optional[str] = None
+    google_review_url: Optional[str] = None
 
 
 class LeadCreate(BaseModel):

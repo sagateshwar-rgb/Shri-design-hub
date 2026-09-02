@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
@@ -17,6 +17,10 @@ import {
   MapPin,
 } from "@phosphor-icons/react";
 import { API, BRAND, LOCATIONS } from "@/lib/constants";
+
+const MAPS_SEARCH_FALLBACK =
+  "https://www.google.com/maps/search/?api=1&query=" +
+  encodeURIComponent("Shri Sagateshwar India Interior Pune");
 
 const SAMPLE_REVIEWS = [
   {
@@ -79,6 +83,23 @@ export default function Reviews() {
   const [loading, setLoading] = useState(false);
   const [response, setResponse] = useState("");
   const [copied, setCopied] = useState(false);
+  const [gmapsUrl, setGmapsUrl] = useState("");
+  const [greviewUrl, setGreviewUrl] = useState("");
+
+  useEffect(() => {
+    axios
+      .get(`${API}/settings`)
+      .then(({ data }) => {
+        setGmapsUrl((data.google_maps_url || "").trim());
+        setGreviewUrl((data.google_review_url || "").trim());
+      })
+      .catch(() => {});
+  }, []);
+
+  // Effective URLs — with graceful fallbacks
+  const mapsHref = gmapsUrl || MAPS_SEARCH_FALLBACK;
+  const reviewLinkForMessage = greviewUrl || gmapsUrl || MAPS_SEARCH_FALLBACK;
+  const isFallback = !gmapsUrl && !greviewUrl;
 
   const generate = async () => {
     if (!reviewText.trim() || reviewText.trim().length < 5) {
@@ -116,7 +137,7 @@ export default function Reviews() {
 
   const requestWhatsAppReview = () => {
     const msg = encodeURIComponent(
-      `Hi from Ashok Kumar at Shri Sagateshwar India 🙏\n\nIt was a pleasure delivering your interior — thank you for trusting our in-house factory joinery.\n\nIf you have 30 seconds, a quick Google review will help more Pune families discover our work:\n${BRAND.googleReviewUrl}\n\nWith gratitude,\nAshok Kumar · +91 70384 37427 · sagateshwar.in`
+      `Hi from Ashok Kumar at Shri Sagateshwar India 🙏\n\nIt was a pleasure delivering your interior — thank you for trusting our in-house factory joinery, 100% BWP Marine Ply and 45-day handover.\n\nIf you have 30 seconds, a quick Google review will help more Pune families discover our work:\n${reviewLinkForMessage}\n\nWith gratitude,\nAshok Kumar · +91 7038437427 · sagateshwar.in`
     );
     window.open(`https://wa.me/?text=${msg}`, "_blank", "noopener");
   };
@@ -163,9 +184,9 @@ export default function Reviews() {
 
         <div className="md:ml-auto flex flex-col sm:flex-row gap-3">
           <a
-            href={BRAND.googleReviewUrl}
+            href={mapsHref}
             target="_blank"
-            rel="noopener"
+            rel="noopener noreferrer"
             data-testid="open-google-reviews"
             className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-md border border-[#D4AF37] text-[#D4AF37] text-sm font-semibold hover:bg-[#141005]"
           >
@@ -181,6 +202,23 @@ export default function Reviews() {
           </Button>
         </div>
       </Card>
+
+      {isFallback && (
+        <div
+          className="mb-6 rounded-md border border-[#4a3a10] bg-[#1a1508] px-4 py-3 flex items-start gap-2 text-xs text-[#e8c76a]"
+          data-testid="google-links-fallback-notice"
+        >
+          <MapPin size={14} weight="fill" className="mt-0.5 shrink-0" />
+          <span>
+            Real Google Maps &amp; review shortlinks aren&rsquo;t saved yet. Buttons currently open a Google Maps search for{" "}
+            <em>Shri Sagateshwar India Interior Pune</em>. Add the exact links in{" "}
+            <a href="/settings" className="underline text-[#F0C84B]">
+              Settings → Google Business Profile Links
+            </a>
+            .
+          </span>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* AI Review Responder */}
