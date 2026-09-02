@@ -65,6 +65,22 @@ export default function GeneratedPreview({ assets }) {
           </div>
           <CopyButton text={assets.blog_html} testid="copy-blog" />
         </div>
+
+        {assets.slug && (
+          <div
+            className="mb-4 rounded-md border border-[#2A2A2A] bg-[#0f0f0f] p-3 flex items-center gap-3"
+            data-testid="blog-slug-box"
+          >
+            <div className="text-[10px] uppercase tracking-[0.22em] text-[#D4AF37] shrink-0">
+              Permalink&nbsp;/
+            </div>
+            <code className="flex-1 text-xs text-[#F5F5F5] truncate font-mono" data-testid="blog-slug-value">
+              {assets.slug}
+            </code>
+            <CopyButton text={assets.slug} testid="copy-slug" />
+          </div>
+        )}
+
         <div
           className="blog-preview rounded-md border border-[#2A2A2A] bg-[#0f0f0f] p-6 max-h-[520px] overflow-y-auto fade-in"
           data-testid="preview-blog"
