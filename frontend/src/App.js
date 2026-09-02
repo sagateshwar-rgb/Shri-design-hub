@@ -6,12 +6,15 @@ import Dashboard from "@/pages/Dashboard";
 import History from "@/pages/History";
 import Leads from "@/pages/Leads";
 import Settings from "@/pages/Settings";
+import Preview from "@/pages/Preview";
 
 export default function App() {
   return (
     <div className="App dark">
       <BrowserRouter>
         <Routes>
+          {/* Public preview — no admin chrome */}
+          <Route path="/preview/:token" element={<Preview />} />
           <Route element={<AppLayout />}>
             <Route path="/" element={<Dashboard />} />
             <Route path="/leads" element={<Leads />} />

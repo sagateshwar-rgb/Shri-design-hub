@@ -1,10 +1,11 @@
 import os
 import re
 import uuid
+import secrets
 import logging
 import asyncio
 from pathlib import Path
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from typing import List, Optional, Dict
 
 import requests
@@ -179,6 +180,26 @@ class Lead(BaseModel):
     interest: Optional[str] = None
     source: str = "virtual-showroom"
     created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+
+class PreviewCreate(BaseModel):
+    category: str
+    location: str
+    assets: GeneratedAssets
+
+
+class PreviewOut(BaseModel):
+    token: str
+    url: str
+    expires_at: str
+
+
+class DigestSendResult(BaseModel):
+    ok: bool
+    sent_at: str
+    recipient: str
+    period_start: str
+    period_end: str
 
 
 # ---------------- Startup ----------------
@@ -601,6 +622,144 @@ async def create_lead(payload: LeadCreate):
 async def list_leads():
     docs = await db.leads.find({}, {"_id": 0}).sort("created_at", -1).to_list(500)
     return [Lead(**d) for d in docs]
+
+
+# ---- Heatmap (category × location coverage) ----
+@api_router.get("/heatmap")
+async def heatmap(days: int = 30):
+    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+    docs = await db.campaigns.find(
+        {}, {"_id": 0, "category": 1, "location": 1, "created_at": 1}
+    ).to_list(2000)
+    matrix = {c: {l: {"count": 0, "recent": 0, "last": None} for l in LOCATIONS} for c in CATEGORIES}
+    for d in docs:
+        c, l = d.get("category"), d.get("location")
+        if c not in matrix or l not in matrix[c]:
+            continue
+        cell = matrix[c][l]
+        cell["count"] += 1
+        created = d.get("created_at")
+        try:
+            ts = datetime.fromisoformat(created)
+        except Exception:
+            ts = None
+        if ts and ts >= cutoff:
+            cell["recent"] += 1
+        if ts and (cell["last"] is None or ts > datetime.fromisoformat(cell["last"])):
+            cell["last"] = created
+    return {"categories": CATEGORIES, "locations": LOCATIONS, "matrix": matrix, "window_days": days}
+
+
+# ---- Preview links (owner-facing) ----
+@api_router.post("/preview", response_model=PreviewOut)
+async def create_preview(payload: PreviewCreate):
+    if payload.category not in CATEGORIES:
+        raise HTTPException(status_code=400, detail="Invalid category")
+    if payload.location not in LOCATIONS:
+        raise HTTPException(status_code=400, detail="Invalid location")
+    token = secrets.token_urlsafe(10)
+    expires = datetime.now(timezone.utc) + timedelta(days=14)
+    doc = {
+        "token": token,
+        "category": payload.category,
+        "location": payload.location,
+        "assets": payload.assets.model_dump(),
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "expires_at": expires.isoformat(),
+    }
+    await db.previews.insert_one(doc)
+    return PreviewOut(
+        token=token,
+        url=f"/preview/{token}",
+        expires_at=expires.isoformat(),
+    )
+
+
+@api_router.get("/preview/{token}")
+async def get_preview(token: str):
+    doc = await db.previews.find_one({"token": token}, {"_id": 0})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Preview expired or not found")
+    try:
+        if datetime.fromisoformat(doc["expires_at"]) < datetime.now(timezone.utc):
+            raise HTTPException(status_code=410, detail="Preview link has expired")
+    except (KeyError, ValueError):
+        pass
+    return doc
+
+
+# ---- Weekly digest (email to Ashok Kumar) ----
+async def _digest_payload(days: int = 7):
+    now = datetime.now(timezone.utc)
+    period_start = now - timedelta(days=days)
+    p_start_iso = period_start.isoformat()
+    campaigns = await db.campaigns.find(
+        {"created_at": {"$gte": p_start_iso}}, {"_id": 0}
+    ).sort("created_at", -1).to_list(500)
+    leads = await db.leads.find(
+        {"created_at": {"$gte": p_start_iso}}, {"_id": 0}
+    ).sort("created_at", -1).to_list(500)
+
+    channel_counts = {"blogger": 0, "gbp": 0, "meta": 0}
+    location_counts: Dict[str, int] = {}
+    category_counts: Dict[str, int] = {}
+    for c in campaigns:
+        for ch in c.get("channels", []):
+            if ch in channel_counts:
+                channel_counts[ch] += 1
+        location_counts[c["location"]] = location_counts.get(c["location"], 0) + 1
+        category_counts[c["category"]] = category_counts.get(c["category"], 0) + 1
+
+    top_locations = sorted(location_counts.items(), key=lambda kv: -kv[1])[:5]
+    top_categories = sorted(category_counts.items(), key=lambda kv: -kv[1])[:5]
+
+    lead_area_counts: Dict[str, int] = {}
+    for l in leads:
+        lead_area_counts[l["area"]] = lead_area_counts.get(l["area"], 0) + 1
+
+    return {
+        "period_start": p_start_iso,
+        "period_end": now.isoformat(),
+        "campaigns_count": len(campaigns),
+        "leads_count": len(leads),
+        "channel_breakdown": channel_counts,
+        "top_locations": [{"location": k, "count": v} for k, v in top_locations],
+        "top_categories": [{"category": k, "count": v} for k, v in top_categories],
+        "lead_areas": [{"area": k, "count": v} for k, v in sorted(lead_area_counts.items(), key=lambda kv: -kv[1])],
+        "recent_campaigns": campaigns[:5],
+        "recent_leads": leads[:5],
+    }
+
+
+@api_router.get("/digest/preview")
+async def digest_preview():
+    return await _digest_payload()
+
+
+@api_router.get("/digest/last-sent")
+async def digest_last_sent():
+    doc = await db.digest_log.find_one({}, {"_id": 0}, sort=[("sent_at", -1)])
+    return {"last_sent_at": doc["sent_at"] if doc else None, "recipient": doc.get("recipient") if doc else None}
+
+
+@api_router.post("/digest/send", response_model=DigestSendResult)
+async def digest_send():
+    payload = await _digest_payload()
+    now = datetime.now(timezone.utc).isoformat()
+    record = {
+        "sent_at": now,
+        "recipient": "ashok@sagateshwar.in",
+        "summary": payload,
+        "delivery": "mocked",  # replace with Resend/SendGrid when wired
+    }
+    await db.digest_log.insert_one(record)
+    return DigestSendResult(
+        ok=True,
+        sent_at=now,
+        recipient=record["recipient"],
+        period_start=payload["period_start"],
+        period_end=payload["period_end"],
+    )
 
 
 app.include_router(api_router)

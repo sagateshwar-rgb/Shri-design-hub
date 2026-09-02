@@ -11,6 +11,9 @@ import {
   NotePencil,
   Storefront,
   InstagramLogo,
+  Link as LinkIcon,
+  WhatsappLogo,
+  Rocket,
 } from "@phosphor-icons/react";
 
 import { Button } from "@/components/ui/button";
@@ -27,6 +30,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 
 import ImageUploader from "@/components/ImageUploader";
 import GeneratedPreview from "@/components/GeneratedPreview";
+import CampaignHeatmap from "@/components/CampaignHeatmap";
+import DigestCard from "@/components/DigestCard";
 import { API, CATEGORIES, LOCATIONS, CHANNELS, BRAND } from "@/lib/constants";
 
 const iconFor = (id) => ({ blogger: NotePencil, gbp: Storefront, meta: InstagramLogo }[id]);
@@ -41,6 +46,8 @@ export default function Dashboard() {
   const [channels, setChannels] = useState({ blogger: true, gbp: true, meta: true });
   const [duplicate, setDuplicate] = useState(null);
   const [stats, setStats] = useState({ total_campaigns: 0, total_images: 0, by_channel: {} });
+  const [previewLink, setPreviewLink] = useState(null);
+  const [creatingPreview, setCreatingPreview] = useState(false);
 
   const refreshStats = async () => {
     try {
@@ -76,6 +83,7 @@ export default function Dashboard() {
     if (!canGenerate) return;
     setGenerating(true);
     setAssets(null);
+    setPreviewLink(null);
     try {
       const { data } = await axios.post(`${API}/generate`, {
         category,
@@ -90,6 +98,47 @@ export default function Dashboard() {
     } finally {
       setGenerating(false);
     }
+  };
+
+  const createPreviewLink = async () => {
+    if (!assets) return;
+    setCreatingPreview(true);
+    try {
+      const { data } = await axios.post(`${API}/preview`, { category, location, assets });
+      const fullUrl = `${window.location.origin}${data.url}`;
+      setPreviewLink({ ...data, fullUrl });
+      toast.success("Preview link ready");
+    } catch (e) {
+      toast.error(e?.response?.data?.detail || "Could not create preview");
+    } finally {
+      setCreatingPreview(false);
+    }
+  };
+
+  const copyPreviewLink = async () => {
+    if (!previewLink) return;
+    try {
+      await navigator.clipboard.writeText(previewLink.fullUrl);
+      toast.success("Link copied to clipboard");
+    } catch {
+      toast.error("Copy failed");
+    }
+  };
+
+  const sharePreviewOnWhatsApp = () => {
+    if (!previewLink) return;
+    const msg = encodeURIComponent(
+      `Ashok Kumar — quick preview of the ${category} campaign for ${location}, Pune:\n${previewLink.fullUrl}`
+    );
+    window.open(`https://wa.me/91${BRAND.phoneDigits}?text=${msg}`, "_blank", "noopener");
+  };
+
+  const pickFromHeatmap = (c, l) => {
+    setCategory(c);
+    setLocation(l);
+    setAssets(null);
+    setPreviewLink(null);
+    toast.info(`Locked in ${c} · ${l}`);
   };
 
   const onPublish = async (channelId) => {
@@ -158,6 +207,15 @@ export default function Dashboard() {
             value={stats.by_channel?.meta || 0}
             testid="stat-meta"
           />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+        <div className="lg:col-span-2">
+          <CampaignHeatmap onPick={pickFromHeatmap} />
+        </div>
+        <div className="lg:col-span-1">
+          <DigestCard />
         </div>
       </div>
 
@@ -290,14 +348,68 @@ export default function Dashboard() {
                   </div>
                 )}
 
+                {/* Owner-facing preview link */}
+                <div
+                  className="mt-4 rounded-md border border-[#D4AF37]/50 bg-[#141005] p-4"
+                  data-testid="owner-preview-section"
+                >
+                  <div className="flex items-start justify-between gap-3 flex-wrap">
+                    <div>
+                      <div className="text-[10px] uppercase tracking-[0.22em] text-[#D4AF37]">
+                        Owner preview link
+                      </div>
+                      <div className="text-xs text-[#c7c7c7] mt-1 max-w-md">
+                        Share on WhatsApp before hitting publish — the link opens a clean, brand-styled read for Ashok Kumar with call &amp; site CTAs.
+                      </div>
+                    </div>
+                    {!previewLink ? (
+                      <Button
+                        onClick={createPreviewLink}
+                        disabled={creatingPreview}
+                        data-testid="create-preview-link"
+                        className="h-10 bg-[#D4AF37] text-[#0A0A0A] hover:bg-[#F0C84B] font-semibold"
+                      >
+                        <LinkIcon size={14} weight="bold" className="mr-1.5" />
+                        {creatingPreview ? "Creating…" : "Generate shareable link"}
+                      </Button>
+                    ) : (
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          onClick={copyPreviewLink}
+                          data-testid="copy-preview-link"
+                          className="h-10 border-[#D4AF37] text-[#D4AF37] hover:bg-[#1c1608]"
+                        >
+                          <LinkIcon size={14} weight="bold" className="mr-1.5" /> Copy
+                        </Button>
+                        <Button
+                          onClick={sharePreviewOnWhatsApp}
+                          data-testid="share-preview-whatsapp"
+                          className="h-10 bg-[#25D366] text-[#0A0A0A] hover:bg-[#2FE175] font-semibold"
+                        >
+                          <WhatsappLogo size={14} weight="fill" className="mr-1.5" /> Share
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                  {previewLink && (
+                    <code
+                      className="block mt-3 text-[11px] text-[#F5F5F5] font-mono truncate"
+                      data-testid="preview-link-url"
+                    >
+                      {previewLink.fullUrl}
+                    </code>
+                  )}
+                </div>
+
                 <div className="mt-8 pt-6 border-t border-[#2A2A2A]">
                   <div className="flex items-center justify-between mb-4">
                     <div>
                       <div className="text-xs uppercase tracking-[0.22em] text-[#D4AF37]">
-                        Publish Channels
+                        Publish Channels · Bulk Push
                       </div>
                       <div className="text-xs text-[#7a7a7a] mt-1">
-                        Toggle destinations, then push all — or fire each channel individually.
+                        One tap fires Blogger, GBP and Meta together — or toggle any off for a targeted push.
                       </div>
                     </div>
                   </div>
@@ -335,16 +447,16 @@ export default function Dashboard() {
                       onClick={onPublishAll}
                       disabled={publishing || selectedChannels.length === 0}
                       data-testid="publish-all-button"
-                      className="flex-1 h-12 bg-[#D4AF37] text-[#0A0A0A] hover:bg-[#F0C84B] font-semibold disabled:bg-[#1a1a1a] disabled:text-[#555]"
+                      className="flex-1 h-14 bg-[#D4AF37] text-[#0A0A0A] hover:bg-[#F0C84B] font-semibold text-base disabled:bg-[#1a1a1a] disabled:text-[#555]"
                     >
                       {publishing ? (
                         <>
-                          <ArrowsClockwise size={16} className="animate-spin mr-2" /> Publishing…
+                          <ArrowsClockwise size={18} className="animate-spin mr-2" /> Publishing…
                         </>
                       ) : (
                         <>
-                          <CheckCircle size={16} weight="fill" className="mr-2" />
-                          Publish to {selectedChannels.length} channel(s)
+                          <Rocket size={18} weight="fill" className="mr-2" />
+                          Bulk Push · {selectedChannels.length} channel{selectedChannels.length === 1 ? "" : "s"}
                         </>
                       )}
                     </Button>
