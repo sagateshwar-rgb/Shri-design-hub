@@ -5,15 +5,50 @@ export const BRAND = {
   phone: "+91 70384 37427",
   phoneDigits: "7038437427",
   site: "sagateshwar.in",
+  googleReviewUrl: "https://g.page/r/CVkoo6X4iSbSEB0/review",
+  ratingAverage: 4.9,
+  ratingCount: 187,
 };
 
-export const CATEGORIES = [
-  "Acoustic Slatted TV Unit",
-  "Anti-Scratch Acrylic Kitchen",
-  "Fluted Glass Wardrobe",
-  "Minimalist Cove False Ceiling",
-  "Space-Saving Murphy Bed",
+export const CATEGORY_GROUPS = [
+  {
+    group: "Modular Kitchens",
+    items: ["Parallel", "L-Shaped", "Island", "Acrylic & PU Finish"],
+  },
+  {
+    group: "Living Room & Entertainment",
+    items: ["Fluted Wood Panelling", "Floating TV Consoles", "CNC Partitions"],
+  },
+  {
+    group: "Master Bedroom Suites",
+    items: ["Fluted Bronze Glass Wardrobes", "Walk-in Closets", "Tufted Beds"],
+  },
+  {
+    group: "Kids & Guest Bedrooms",
+    items: ["Bunk Units", "Compact Study Desks", "Sliding Storage"],
+  },
+  {
+    group: "Full Home Turnkey Interiors",
+    items: [
+      "2BHK Bespoke Fit-out",
+      "3BHK Bespoke Fit-out",
+      "False Ceiling & Cove Lighting",
+    ],
+  },
+  {
+    group: "Mandir & Prayer Units",
+    items: ["Laser Cut Backlit Onyx", "Solid Teak Carving"],
+  },
+  {
+    group: "Commercial & Office Workspaces",
+    items: ["Acoustic Wall Cladding", "Executive Desks"],
+  },
 ];
+
+// Kept for backwards compatibility — flat list of every legal subtype.
+export const CATEGORIES = CATEGORY_GROUPS.flatMap((g) =>
+  g.items.map((i) => `${g.group} · ${i}`)
+);
 
 export const LOCATIONS = [
   "Wakad",

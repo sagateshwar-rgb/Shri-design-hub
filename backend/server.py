@@ -81,13 +81,52 @@ app = FastAPI()
 api_router = APIRouter(prefix="/api")
 
 
-CATEGORIES = [
-    "Acoustic Slatted TV Unit",
-    "Anti-Scratch Acrylic Kitchen",
-    "Fluted Glass Wardrobe",
-    "Minimalist Cove False Ceiling",
-    "Space-Saving Murphy Bed",
+CATEGORY_GROUPS = [
+    {
+        "group": "Modular Kitchens",
+        "items": ["Parallel", "L-Shaped", "Island", "Acrylic & PU Finish"],
+    },
+    {
+        "group": "Living Room & Entertainment",
+        "items": ["Fluted Wood Panelling", "Floating TV Consoles", "CNC Partitions"],
+    },
+    {
+        "group": "Master Bedroom Suites",
+        "items": ["Fluted Bronze Glass Wardrobes", "Walk-in Closets", "Tufted Beds"],
+    },
+    {
+        "group": "Kids & Guest Bedrooms",
+        "items": ["Bunk Units", "Compact Study Desks", "Sliding Storage"],
+    },
+    {
+        "group": "Full Home Turnkey Interiors",
+        "items": ["2BHK Bespoke Fit-out", "3BHK Bespoke Fit-out", "False Ceiling & Cove Lighting"],
+    },
+    {
+        "group": "Mandir & Prayer Units",
+        "items": ["Laser Cut Backlit Onyx", "Solid Teak Carving"],
+    },
+    {
+        "group": "Commercial & Office Workspaces",
+        "items": ["Acoustic Wall Cladding", "Executive Desks"],
+    },
 ]
+
+# Top-level groups used for heatmap rows + duplicate-check bucketing
+CATEGORIES = [g["group"] for g in CATEGORY_GROUPS]
+
+# Union of every allowed subcategory string (auto-derived from the catalog)
+CATEGORY_SUBTYPES = [
+    f"{g['group']} · {item}" for g in CATEGORY_GROUPS for item in g["items"]
+]
+
+def _category_group_of(name: str) -> Optional[str]:
+    if not name:
+        return None
+    for g in CATEGORIES:
+        if name == g or name.startswith(f"{g} · "):
+            return g
+    return None
 
 LOCATIONS = ["Wakad", "Hinjewadi", "Moshi", "Ravet", "Pimple Saudagar", "PCMC", "Chakan"]
 
@@ -220,7 +259,12 @@ async def root():
 
 @api_router.get("/config")
 async def get_config():
-    return {"categories": CATEGORIES, "locations": LOCATIONS}
+    return {
+        "categories": CATEGORIES,
+        "category_groups": CATEGORY_GROUPS,
+        "category_subtypes": CATEGORY_SUBTYPES,
+        "locations": LOCATIONS,
+    }
 
 
 # ---- Settings ----
@@ -320,7 +364,7 @@ BLOG STRUCTURAL REQUIREMENTS (in this order):
 4. The comparison <table> must have <thead> + <tbody>, columns exactly: Feature | Shri Sagateshwar {{Category}} | Standard Site-Built | Retail Brand. Include at least 6 rows including an indicative INR price row (e.g., "Indicative price per sq ft" with values like "₹1,850", "₹950", "₹2,400" — use realistic Pune market ranges).
 5. LAST element inside <BLOG_HTML>: a <div class="consult-box"> with an <h3> "SPEAK DIRECTLY WITH ASHOK KUMAR", one <p> reinforcing the direct-factory promise, an <a href="tel:+917038437427"> anchor showing "+91 70384 37427" and an <a href="https://sagateshwar.in"> anchor showing "sagateshwar.in".
 
-GBP RULES: 90-110 words, one paragraph, warm-local voice, references the location + landmark cue, one soft CTA to call +91 70384 37427.
+GBP RULES: 95-125 words, ONE paragraph, warm-local Pune voice. MUST naturally weave in 3-5 high-intent local SEO phrases such as "best interior designer in {{Location}}", "modular kitchen {{Location}} Pune", "luxury home interior Pune", "turnkey interior {{Location}}". Reference AT LEAST ONE nearby landmark from the supplied cue. The FINAL sentence must be an unmissable call-to-action written verbatim as: "Call Ashok Kumar: +91 7038437427".
 
 SOCIAL RULES: 60-90 words with 2-4 line breaks and 3-5 interior/design emojis (no faces, no robots). Last line MUST be exactly 15 hashtags separated by single spaces, mixing #{{LocationNoSpaces}}Interiors, #PuneInteriors, category tag, craft tags (#BWPMarinePly #HettichFittings #FactoryJoinery), and landmark tags.
 
@@ -348,7 +392,7 @@ Return ONLY this structure, nothing before or after:
 </BLOG_HTML>
 
 <GBP_UPDATE>
-[single warm-local paragraph, 90-110 words, references {location} and its landmark cue, one soft CTA to +91 70384 37427]
+[single warm-local paragraph, 95-125 words, references {location} and its landmark cue, weaves 3-5 high-intent local SEO phrases naturally, and the FINAL sentence is exactly: Call Ashok Kumar: +91 7038437427]
 </GBP_UPDATE>
 
 <SOCIAL_CAPTION>
@@ -517,14 +561,20 @@ async def _gemini_generate(
     )
 
 
+def _validate_category(name: str) -> str:
+    name = (name or "").strip()
+    if len(name) < 3 or len(name) > 160:
+        raise HTTPException(status_code=400, detail="Invalid category")
+    return name
+
+
 @api_router.post("/generate", response_model=GeneratedAssets)
 async def generate_assets(req: GenerateRequest):
-    if req.category not in CATEGORIES:
-        raise HTTPException(status_code=400, detail="Invalid category")
+    category = _validate_category(req.category)
     if req.location not in LOCATIONS:
         raise HTTPException(status_code=400, detail="Invalid location")
     try:
-        assets = await _gemini_generate(req.category, req.location, req.image_urls)
+        assets = await _gemini_generate(category, req.location, req.image_urls)
     except HTTPException:
         raise
     except Exception as e:
@@ -547,8 +597,7 @@ async def duplicate_check(category: str, location: str, days: int = 30):
 # ---- Publish (mock) ----
 @api_router.post("/publish", response_model=Campaign)
 async def publish(req: PublishRequest):
-    if req.category not in CATEGORIES:
-        raise HTTPException(status_code=400, detail="Invalid category")
+    category = _validate_category(req.category)
     if req.location not in LOCATIONS:
         raise HTTPException(status_code=400, detail="Invalid location")
     if not req.channels:
@@ -562,7 +611,7 @@ async def publish(req: PublishRequest):
     featured_id = req.image_ids[0] if req.image_ids else None
 
     campaign = Campaign(
-        category=req.category,
+        category=category,
         location=req.location,
         channels=req.channels,
         assets=req.assets,
@@ -633,10 +682,12 @@ async def heatmap(days: int = 30):
     ).to_list(2000)
     matrix = {c: {l: {"count": 0, "recent": 0, "last": None} for l in LOCATIONS} for c in CATEGORIES}
     for d in docs:
-        c, l = d.get("category"), d.get("location")
-        if c not in matrix or l not in matrix[c]:
+        raw_c = d.get("category")
+        group = _category_group_of(raw_c)
+        l = d.get("location")
+        if group is None or l not in LOCATIONS:
             continue
-        cell = matrix[c][l]
+        cell = matrix[group][l]
         cell["count"] += 1
         created = d.get("created_at")
         try:
@@ -760,6 +811,65 @@ async def digest_send():
         period_start=payload["period_start"],
         period_end=payload["period_end"],
     )
+
+
+# ---- Reviews responder ----
+class ReviewRespondRequest(BaseModel):
+    review_text: str
+    reviewer_name: Optional[str] = None
+    area: Optional[str] = None
+    rating: Optional[int] = None
+
+
+REVIEW_SYSTEM_PROMPT = f"""You are Ashok Kumar, founder of "Shri Sagateshwar India" (premium interior brand, Pune). You reply to Google Maps reviews in your own warm-yet-professional voice.
+
+RULES:
+- Reply is a SINGLE paragraph, 45-75 words, no line breaks in the middle.
+- Never use markdown, ``` fences, asterisks, or hashes.
+- Address the reviewer by first name if given.
+- Reference their Pune area/landmark if given.
+- Subtly reinforce ONE brand pillar (100% Calibrated BWP Marine Plywood · Hettich/Hafele fittings · 45-day handover · in-house factory joinery · zero middlemen).
+- Softly invite them to refer a neighbour or family.
+- End with EXACTLY this signoff: "— Ashok Kumar · Shri Sagateshwar India · +91 70384 37427".
+- Do not use any of these prohibited words: {', '.join(PROHIBITED_WORDS)}.
+"""
+
+
+@api_router.post("/reviews/respond")
+async def reviews_respond(req: ReviewRespondRequest):
+    review = (req.review_text or "").strip()
+    if len(review) < 5:
+        raise HTTPException(status_code=400, detail="Review text is too short")
+    settings_doc = await db.settings.find_one({"_id": "global"}, {"_id": 0}) or {}
+    use_emergent = settings_doc.get("use_emergent_key", True)
+    api_key = EMERGENT_KEY if use_emergent else (settings_doc.get("gemini_api_key") or EMERGENT_KEY)
+    chat = LlmChat(
+        api_key=api_key,
+        session_id=f"review-{uuid.uuid4()}",
+        system_message=REVIEW_SYSTEM_PROMPT,
+    ).with_model("gemini", "gemini-3.1-pro-preview")
+
+    user_msg = f"""Reviewer name: {req.reviewer_name or 'not given'}
+Pune area: {req.area or 'not given'}
+Stars: {req.rating if req.rating else 'not given'}
+Review text:
+{review}
+
+Write the response in a single paragraph now. No preface, no quotes around it."""
+    try:
+        resp = await chat.send_message(UserMessage(text=user_msg))
+    except Exception as e:
+        logging.exception("Review responder failed")
+        raise HTTPException(status_code=502, detail=f"Responder failed: {e}")
+    text = (resp if isinstance(resp, str) else str(resp)).strip()
+    # Strip markdown / quotes / fences that may sneak in
+    text = re.sub(r"```[a-zA-Z]*", "", text).replace("```", "").strip()
+    text = text.strip('"').strip("'")
+    text = _sanitize_guardrails(text)
+    signoff = "— Ashok Kumar · Shri Sagateshwar India · +91 70384 37427"
+    if signoff not in text:
+        text = f"{text} {signoff}"
+    return {"response": text}
 
 
 app.include_router(api_router)

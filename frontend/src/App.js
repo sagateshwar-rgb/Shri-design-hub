@@ -5,6 +5,7 @@ import AppLayout from "@/components/AppLayout";
 import Dashboard from "@/pages/Dashboard";
 import History from "@/pages/History";
 import Leads from "@/pages/Leads";
+import Reviews from "@/pages/Reviews";
 import Settings from "@/pages/Settings";
 import Preview from "@/pages/Preview";
 
@@ -18,6 +19,7 @@ export default function App() {
           <Route element={<AppLayout />}>
             <Route path="/" element={<Dashboard />} />
             <Route path="/leads" element={<Leads />} />
+            <Route path="/reviews" element={<Reviews />} />
             <Route path="/history" element={<History />} />
             <Route path="/settings" element={<Settings />} />
           </Route>

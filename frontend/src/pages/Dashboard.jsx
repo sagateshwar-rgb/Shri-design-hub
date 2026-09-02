@@ -23,7 +23,11 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  SelectGroup,
+  SelectLabel,
+  SelectSeparator,
 } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -32,12 +36,16 @@ import ImageUploader from "@/components/ImageUploader";
 import GeneratedPreview from "@/components/GeneratedPreview";
 import CampaignHeatmap from "@/components/CampaignHeatmap";
 import DigestCard from "@/components/DigestCard";
-import { API, CATEGORIES, LOCATIONS, CHANNELS, BRAND } from "@/lib/constants";
+import { API, CATEGORY_GROUPS, LOCATIONS, CHANNELS, BRAND } from "@/lib/constants";
+
+const CUSTOM_TOKEN = "__custom__";
 
 const iconFor = (id) => ({ blogger: NotePencil, gbp: Storefront, meta: InstagramLogo }[id]);
 
 export default function Dashboard() {
   const [category, setCategory] = useState("");
+  const [customCategory, setCustomCategory] = useState("");
+  const [showCustom, setShowCustom] = useState(false);
   const [location, setLocation] = useState("");
   const [images, setImages] = useState([]);
   const [generating, setGenerating] = useState(false);
@@ -62,18 +70,22 @@ export default function Dashboard() {
     refreshStats();
   }, []);
 
+  const effectiveCategory = showCustom ? customCategory.trim() : category;
+  const canGenerate = effectiveCategory.length >= 3 && location && !generating;
+
   useEffect(() => {
-    if (category && location) {
+    if (effectiveCategory && location) {
       axios
-        .get(`${API}/campaigns/duplicate-check`, { params: { category, location, days: 30 } })
+        .get(`${API}/campaigns/duplicate-check`, {
+          params: { category: effectiveCategory, location, days: 30 },
+        })
         .then(({ data }) => setDuplicate(data))
         .catch(() => setDuplicate(null));
     } else {
       setDuplicate(null);
     }
-  }, [category, location]);
+  }, [effectiveCategory, location]);
 
-  const canGenerate = category && location && !generating;
   const selectedChannels = useMemo(
     () => Object.entries(channels).filter(([, v]) => v).map(([k]) => k),
     [channels]
@@ -86,7 +98,7 @@ export default function Dashboard() {
     setPreviewLink(null);
     try {
       const { data } = await axios.post(`${API}/generate`, {
-        category,
+        category: effectiveCategory,
         location,
         image_urls: images.map((i) => i.url),
       });
@@ -104,7 +116,11 @@ export default function Dashboard() {
     if (!assets) return;
     setCreatingPreview(true);
     try {
-      const { data } = await axios.post(`${API}/preview`, { category, location, assets });
+      const { data } = await axios.post(`${API}/preview`, {
+        category: effectiveCategory,
+        location,
+        assets,
+      });
       const fullUrl = `${window.location.origin}${data.url}`;
       setPreviewLink({ ...data, fullUrl });
       toast.success("Preview link ready");
@@ -128,12 +144,14 @@ export default function Dashboard() {
   const sharePreviewOnWhatsApp = () => {
     if (!previewLink) return;
     const msg = encodeURIComponent(
-      `Ashok Kumar — quick preview of the ${category} campaign for ${location}, Pune:\n${previewLink.fullUrl}`
+      `Ashok Kumar — quick preview of the ${effectiveCategory} campaign for ${location}, Pune:\n${previewLink.fullUrl}`
     );
     window.open(`https://wa.me/91${BRAND.phoneDigits}?text=${msg}`, "_blank", "noopener");
   };
 
   const pickFromHeatmap = (c, l) => {
+    setShowCustom(false);
+    setCustomCategory("");
     setCategory(c);
     setLocation(l);
     setAssets(null);
@@ -227,26 +245,70 @@ export default function Dashboard() {
               <StackSimple size={16} className="text-[#D4AF37]" />
               <div className="text-xs uppercase tracking-[0.22em] text-[#a0a0a0]">Category</div>
             </div>
-            <Select value={category} onValueChange={setCategory}>
+            <Select
+              value={showCustom ? CUSTOM_TOKEN : category}
+              onValueChange={(v) => {
+                if (v === CUSTOM_TOKEN) {
+                  setShowCustom(true);
+                  setCategory("");
+                } else {
+                  setShowCustom(false);
+                  setCategory(v);
+                }
+              }}
+            >
               <SelectTrigger
                 data-testid="select-category"
                 className="bg-[#141414] border-[#2A2A2A] text-[#F5F5F5] focus:ring-[#D4AF37] focus:ring-1 h-11"
               >
                 <SelectValue placeholder="Select a signature piece" />
               </SelectTrigger>
-              <SelectContent className="bg-[#121212] border-[#2A2A2A] text-[#F5F5F5]">
-                {CATEGORIES.map((c) => (
-                  <SelectItem
-                    key={c}
-                    value={c}
-                    className="focus:bg-[#1c1c1c] focus:text-[#D4AF37]"
-                    data-testid={`category-option-${c.replace(/\s+/g, "-").toLowerCase()}`}
-                  >
-                    {c}
-                  </SelectItem>
+              <SelectContent className="bg-[#121212] border-[#2A2A2A] text-[#F5F5F5] max-h-[420px]">
+                {CATEGORY_GROUPS.map((g, gi) => (
+                  <SelectGroup key={g.group}>
+                    <SelectLabel className="text-[10px] uppercase tracking-[0.22em] text-[#D4AF37] px-2 pt-3 pb-1">
+                      {g.group}
+                    </SelectLabel>
+                    {g.items.map((item) => {
+                      const val = `${g.group} · ${item}`;
+                      return (
+                        <SelectItem
+                          key={val}
+                          value={val}
+                          className="focus:bg-[#1c1c1c] focus:text-[#D4AF37] pl-3"
+                          data-testid={`category-option-${val
+                            .replace(/[^a-zA-Z0-9]+/g, "-")
+                            .toLowerCase()}`}
+                        >
+                          {item}
+                        </SelectItem>
+                      );
+                    })}
+                    {gi < CATEGORY_GROUPS.length - 1 && (
+                      <SelectSeparator className="bg-[#2A2A2A] my-1" />
+                    )}
+                  </SelectGroup>
                 ))}
+                <SelectSeparator className="bg-[#2A2A2A] my-1" />
+                <SelectItem
+                  value={CUSTOM_TOKEN}
+                  className="focus:bg-[#1c1c1c] focus:text-[#D4AF37] font-medium text-[#D4AF37]"
+                  data-testid="category-option-custom"
+                >
+                  + Add Custom Category
+                </SelectItem>
               </SelectContent>
             </Select>
+
+            {showCustom && (
+              <Input
+                value={customCategory}
+                onChange={(e) => setCustomCategory(e.target.value)}
+                placeholder="Type your custom category — e.g., Home Bar Cabinet"
+                data-testid="custom-category-input"
+                className="mt-3 bg-[#141414] border-[#D4AF37]/60 text-[#F5F5F5] h-11 focus-visible:ring-[#D4AF37] focus-visible:ring-1"
+              />
+            )}
 
             <div className="flex items-center gap-2 mb-4 mt-6">
               <MapPin size={16} className="text-[#D4AF37]" />
@@ -320,7 +382,7 @@ export default function Dashboard() {
             {!generating && !assets && <EmptyPreview />}
             {!generating && assets && (
               <>
-                <GeneratedPreview assets={assets} />
+                <GeneratedPreview assets={assets} images={images} category={effectiveCategory} location={location} />
 
                 {assets.blogger_permalink && (
                   <div

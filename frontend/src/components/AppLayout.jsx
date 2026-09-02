@@ -6,12 +6,14 @@ import {
   Phone,
   UsersFour,
   Sparkle,
+  Star,
 } from "@phosphor-icons/react";
 import { BRAND } from "@/lib/constants";
 
 const navItems = [
   { to: "/", label: "Command Deck", icon: House, testid: "nav-dashboard", end: true },
   { to: "/leads", label: "Leads Inbox", icon: UsersFour, testid: "nav-leads" },
+  { to: "/reviews", label: "Reviews", icon: Star, testid: "nav-reviews" },
   { to: "/history", label: "Campaign History", icon: ClockCounterClockwise, testid: "nav-history" },
   { to: "/settings", label: "Settings", icon: GearSix, testid: "nav-settings" },
 ];
