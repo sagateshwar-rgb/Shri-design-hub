@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import axios from "axios";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import {
@@ -7,10 +8,13 @@ import {
   Code,
   Storefront,
   InstagramLogo,
+  FacebookLogo,
   DownloadSimple,
   Image as ImageIcon,
+  Rocket,
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
+import { API } from "@/lib/constants";
 
 function CopyButton({ text, testid, label = "Copy" }) {
   const [copied, setCopied] = useState(false);
@@ -56,6 +60,33 @@ async function downloadImage(url, filename) {
 }
 
 export default function GeneratedPreview({ assets, images = [], category, location }) {
+  const [socialLinks, setSocialLinks] = useState({
+    blogger_url: "",
+    instagram_url: "",
+    facebook_url: "",
+  });
+
+  useEffect(() => {
+    axios
+      .get(`${API}/settings`)
+      .then(({ data }) => {
+        setSocialLinks({
+          blogger_url: data.blogger_url || "",
+          instagram_url: data.instagram_url || "",
+          facebook_url: data.facebook_url || "",
+        });
+      })
+      .catch(() => {});
+  }, []);
+
+  const openLink = (url, fallback, label) => {
+    const target = (url || "").trim() || fallback;
+    if (!url) {
+      toast.info(`Tip: Save your ${label} URL in Settings for one-tap publishing`);
+    }
+    window.open(target, "_blank", "noopener,noreferrer");
+  };
+
   return (
     <Tabs defaultValue="blog" className="w-full">
       <TabsList className="bg-[#0f0f0f] border border-[#2A2A2A] p-1 h-auto rounded-md">
@@ -83,12 +114,25 @@ export default function GeneratedPreview({ assets, images = [], category, locati
       </TabsList>
 
       <TabsContent value="blog" className="mt-5">
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center justify-between mb-3 gap-3 flex-wrap">
           <div>
             <div className="text-xs uppercase tracking-[0.22em] text-[#D4AF37]">SEO Blog Post</div>
             <div className="text-xs text-[#7a7a7a] mt-1">Rendered HTML preview · ready for Blogger</div>
           </div>
-          <CopyButton text={assets.blog_html} testid="copy-blog" />
+          <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              onClick={() =>
+                openLink(socialLinks.blogger_url, "https://www.blogger.com/", "Blogger")
+              }
+              data-testid="open-blogger-btn"
+              className="bg-[#D4AF37] text-[#0A0A0A] hover:bg-[#F0C84B] font-semibold h-9 px-3"
+            >
+              <Rocket size={14} weight="fill" />
+              <span className="ml-1.5 text-xs">Open Blogger to Publish</span>
+            </Button>
+            <CopyButton text={assets.blog_html} testid="copy-blog" label="Copy HTML" />
+          </div>
         </div>
 
         {assets.slug && (
@@ -187,12 +231,40 @@ export default function GeneratedPreview({ assets, images = [], category, locati
       </TabsContent>
 
       <TabsContent value="social" className="mt-5">
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center justify-between mb-3 gap-3 flex-wrap">
           <div>
             <div className="text-xs uppercase tracking-[0.22em] text-[#D4AF37]">Instagram · Facebook</div>
             <div className="text-xs text-[#7a7a7a] mt-1">Caption + 15 localized Pune hashtags</div>
           </div>
-          <CopyButton text={assets.social_caption} testid="copy-social" />
+          <div className="flex items-center gap-2 flex-wrap">
+            <Button
+              size="sm"
+              onClick={() =>
+                openLink(socialLinks.instagram_url, "https://www.instagram.com/", "Instagram")
+              }
+              data-testid="open-instagram-btn"
+              className="bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white font-semibold h-9 px-3 hover:opacity-90"
+            >
+              <InstagramLogo size={14} weight="fill" />
+              <span className="ml-1.5 text-xs">Open Instagram</span>
+            </Button>
+            <Button
+              size="sm"
+              onClick={() =>
+                openLink(socialLinks.facebook_url, "https://www.facebook.com/", "Facebook")
+              }
+              data-testid="open-facebook-btn"
+              className="bg-[#1877F2] text-white font-semibold h-9 px-3 hover:bg-[#1464d1]"
+            >
+              <FacebookLogo size={14} weight="fill" />
+              <span className="ml-1.5 text-xs">Open Facebook Page</span>
+            </Button>
+            <CopyButton
+              text={assets.social_caption}
+              testid="copy-social"
+              label="Copy Caption & Hashtags"
+            />
+          </div>
         </div>
         <div
           className="rounded-md border border-[#2A2A2A] bg-[#0f0f0f] p-6 whitespace-pre-wrap leading-relaxed text-[#C7C7C7] fade-in"

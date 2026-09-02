@@ -204,6 +204,9 @@ class Settings(BaseModel):
     landmarks: Dict[str, str] = Field(default_factory=dict)
     google_maps_url: Optional[str] = None
     google_review_url: Optional[str] = None
+    blogger_url: Optional[str] = None
+    instagram_url: Optional[str] = None
+    facebook_url: Optional[str] = None
 
 
 class LeadCreate(BaseModel):

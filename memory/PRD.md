@@ -27,6 +27,16 @@ Full-stack Marketing Command Dashboard for interior design brand 'Shri Sagateshw
 - Luxury dashboard UI, campaign history with view dialog, settings page with Emergent-key toggle
 - data-testid coverage on every interactive element
 
+## Implemented (2026-02-02)
+- **Social Media & Publishing Profiles hub**
+  - Settings: `blogger_url`, `instagram_url`, `facebook_url` fields with dedicated "Save Social Links" card (persisted via existing `POST /api/settings`)
+  - `Settings` Pydantic model extended with three new optional URL fields
+  - `GeneratedPreview` now fetches settings on mount and renders:
+    - Blog tab → 🚀 "Open Blogger to Publish" button (falls back to blogger.com) + "Copy HTML" button
+    - Meta tab → "Open Instagram" (IG gradient) + "Open Facebook Page" (FB blue) buttons + "Copy Caption & Hashtags" button
+  - URLs persist in MongoDB, survive reloads — one-time paste
+  - Verified: POST/GET `/api/settings` roundtrip, Settings UI renders and persists all 3 URLs
+
 ## Personas
 - **Primary**: Ashok Kumar (owner) — publishes 1 campaign per completed site
 - **Future**: Sales lead — could reuse history for follow-up outreach

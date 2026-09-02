@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Key, ShieldCheck, Sparkle, Info, MapPin, ArrowCounterClockwise, Storefront, LinkSimple } from "@phosphor-icons/react";
+import { Key, ShieldCheck, Sparkle, Info, MapPin, ArrowCounterClockwise, Storefront, LinkSimple, InstagramLogo, FacebookLogo, Article } from "@phosphor-icons/react";
 import { API, BRAND, LOCATIONS } from "@/lib/constants";
 
 export default function Settings() {
@@ -17,9 +17,13 @@ export default function Settings() {
   const [defaults, setDefaults] = useState({});
   const [googleMapsUrl, setGoogleMapsUrl] = useState("");
   const [googleReviewUrl, setGoogleReviewUrl] = useState("");
+  const [bloggerUrl, setBloggerUrl] = useState("");
+  const [instagramUrl, setInstagramUrl] = useState("");
+  const [facebookUrl, setFacebookUrl] = useState("");
   const [saving, setSaving] = useState(false);
   const [savingLandmarks, setSavingLandmarks] = useState(false);
   const [savingLinks, setSavingLinks] = useState(false);
+  const [savingSocial, setSavingSocial] = useState(false);
 
   useEffect(() => {
     axios
@@ -30,6 +34,9 @@ export default function Settings() {
         setLandmarks(data.landmarks || {});
         setGoogleMapsUrl(data.google_maps_url || "");
         setGoogleReviewUrl(data.google_review_url || "");
+        setBloggerUrl(data.blogger_url || "");
+        setInstagramUrl(data.instagram_url || "");
+        setFacebookUrl(data.facebook_url || "");
       })
       .catch(() => {});
     axios
@@ -44,6 +51,9 @@ export default function Settings() {
     landmarks,
     google_maps_url: googleMapsUrl.trim() || null,
     google_review_url: googleReviewUrl.trim() || null,
+    blogger_url: bloggerUrl.trim() || null,
+    instagram_url: instagramUrl.trim() || null,
+    facebook_url: facebookUrl.trim() || null,
   });
 
   const save = async () => {
@@ -79,6 +89,18 @@ export default function Settings() {
       toast.error("Could not save links");
     } finally {
       setSavingLinks(false);
+    }
+  };
+
+  const saveSocial = async () => {
+    setSavingSocial(true);
+    try {
+      await axios.post(`${API}/settings`, buildPayload());
+      toast.success("Social links saved");
+    } catch {
+      toast.error("Could not save social links");
+    } finally {
+      setSavingSocial(false);
     }
   };
 
@@ -214,6 +236,83 @@ export default function Settings() {
             className="bg-[#D4AF37] text-[#0A0A0A] hover:bg-[#F0C84B] font-semibold px-6 h-11"
           >
             {savingLinks ? "Saving…" : "Save Google Links"}
+          </Button>
+        </div>
+      </Card>
+
+      {/* Social Media & Publishing Profiles */}
+      <Card
+        className="bg-[#0f0f0f] border-[#D4AF37]/50 p-8 mb-6"
+        data-testid="social-links-card"
+      >
+        <div className="flex items-center gap-2 mb-2">
+          <InstagramLogo size={18} weight="fill" className="text-[#D4AF37]" />
+          <div className="text-sm font-medium text-[#F5F5F5]">
+            Social Media & Publishing Profiles
+          </div>
+        </div>
+        <p className="text-xs text-[#7a7a7a] mb-6 max-w-2xl">
+          Paste your Blogger dashboard, Instagram and Facebook page URLs. The output tabs will get one-tap "Open to Publish" buttons pointed straight at these profiles — no more hunting for the right tab.
+        </p>
+
+        <div className="space-y-5">
+          <div>
+            <Label className="text-[10px] uppercase tracking-[0.22em] text-[#D4AF37] flex items-center gap-2 mb-2">
+              <Article size={12} weight="fill" />
+              Blogger Dashboard / New Post URL
+            </Label>
+            <Input
+              value={bloggerUrl}
+              onChange={(e) => setBloggerUrl(e.target.value)}
+              placeholder="https://www.blogger.com/blog/posts/YOUR_BLOG_ID"
+              data-testid="input-blogger-url"
+              className="bg-[#141414] border-[#2A2A2A] text-[#F5F5F5] h-11 focus-visible:ring-[#D4AF37] focus-visible:ring-1 text-sm"
+            />
+            <div className="mt-2 flex items-start gap-2 text-[11px] text-[#7a7a7a]">
+              <Info size={12} className="mt-0.5 shrink-0" />
+              <span>
+                Open Blogger → your blog → copy the URL. The "Open Blogger to Publish" button will land here.
+              </span>
+            </div>
+          </div>
+
+          <div>
+            <Label className="text-[10px] uppercase tracking-[0.22em] text-[#D4AF37] flex items-center gap-2 mb-2">
+              <InstagramLogo size={12} weight="fill" />
+              Instagram Profile / Page URL
+            </Label>
+            <Input
+              value={instagramUrl}
+              onChange={(e) => setInstagramUrl(e.target.value)}
+              placeholder="https://instagram.com/your_handle"
+              data-testid="input-instagram-url"
+              className="bg-[#141414] border-[#2A2A2A] text-[#F5F5F5] h-11 focus-visible:ring-[#D4AF37] focus-visible:ring-1 text-sm"
+            />
+          </div>
+
+          <div>
+            <Label className="text-[10px] uppercase tracking-[0.22em] text-[#D4AF37] flex items-center gap-2 mb-2">
+              <FacebookLogo size={12} weight="fill" />
+              Facebook Business Page URL
+            </Label>
+            <Input
+              value={facebookUrl}
+              onChange={(e) => setFacebookUrl(e.target.value)}
+              placeholder="https://facebook.com/your_page"
+              data-testid="input-facebook-url"
+              className="bg-[#141414] border-[#2A2A2A] text-[#F5F5F5] h-11 focus-visible:ring-[#D4AF37] focus-visible:ring-1 text-sm"
+            />
+          </div>
+        </div>
+
+        <div className="mt-8 flex justify-end">
+          <Button
+            onClick={saveSocial}
+            disabled={savingSocial}
+            data-testid="save-social-links-button"
+            className="bg-[#D4AF37] text-[#0A0A0A] hover:bg-[#F0C84B] font-semibold px-6 h-11"
+          >
+            {savingSocial ? "Saving…" : "Save Social Links"}
           </Button>
         </div>
       </Card>
