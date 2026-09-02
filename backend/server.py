@@ -5,7 +5,7 @@ import logging
 import asyncio
 from pathlib import Path
 from datetime import datetime, timezone
-from typing import List, Optional
+from typing import List, Optional, Dict
 
 import requests
 from fastapi import FastAPI, APIRouter, HTTPException, UploadFile, File, Response
@@ -105,6 +105,14 @@ LOCATION_LANDMARKS = {
     "Chakan": "MIDC Chakan managerial housing, Talegaon-Chakan Road villa plots",
 }
 
+BRAND_TEL = "+917038437427"
+BRAND_TEL_DISPLAY = "+91 70384 37427"
+BRAND_SITE = "https://sagateshwar.in"
+BRAND_LEGAL_NAME = "Shri Sagateshwar India"
+BRAND_ADDRESS_LOCALITY = "Pune"
+BRAND_REGION = "Maharashtra"
+BRAND_COUNTRY = "IN"
+
 
 # ---------------- Models ----------------
 class ImageAsset(BaseModel):
@@ -116,6 +124,7 @@ class ImageAsset(BaseModel):
 class GenerateRequest(BaseModel):
     category: str
     location: str
+    image_urls: List[str] = []
 
 
 class GeneratedAssets(BaseModel):
@@ -123,6 +132,8 @@ class GeneratedAssets(BaseModel):
     gbp_update: str
     social_caption: str
     slug: str = ""
+    featured_image_url: Optional[str] = None
+    blogger_permalink: Optional[str] = None
 
 
 class PublishRequest(BaseModel):
@@ -141,12 +152,16 @@ class Campaign(BaseModel):
     channels: List[str]
     assets: GeneratedAssets
     image_ids: List[str] = []
+    slug: Optional[str] = None
+    featured_image_id: Optional[str] = None
+    blogger_permalink: Optional[str] = None
     created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
 
 class Settings(BaseModel):
     gemini_api_key: Optional[str] = None
     use_emergent_key: bool = True
+    landmarks: Dict[str, str] = Field(default_factory=dict)
 
 
 # ---------------- Startup ----------------
@@ -171,18 +186,39 @@ async def get_config():
 
 
 # ---- Settings ----
+async def _resolve_landmarks() -> Dict[str, str]:
+    doc = await db.settings.find_one({"_id": "global"}, {"_id": 0}) or {}
+    overrides = doc.get("landmarks") or {}
+    merged = {loc: (overrides.get(loc) or LOCATION_LANDMARKS[loc]) for loc in LOCATIONS}
+    return merged
+
+
 @api_router.get("/settings", response_model=Settings)
 async def get_settings():
     doc = await db.settings.find_one({"_id": "global"}, {"_id": 0})
     if not doc:
-        return Settings()
-    return Settings(**doc)
+        return Settings(landmarks={loc: LOCATION_LANDMARKS[loc] for loc in LOCATIONS})
+    s = Settings(**doc)
+    # Ensure every location has a landmark (merge defaults for any missing)
+    merged = {loc: (s.landmarks.get(loc) or LOCATION_LANDMARKS[loc]) for loc in LOCATIONS}
+    s.landmarks = merged
+    return s
 
 
 @api_router.post("/settings", response_model=Settings)
 async def save_settings(s: Settings):
-    await db.settings.update_one({"_id": "global"}, {"$set": s.model_dump()}, upsert=True)
-    return s
+    # Keep only known Pune locations in the landmarks map
+    clean_landmarks = {loc: (s.landmarks.get(loc) or LOCATION_LANDMARKS[loc]) for loc in LOCATIONS}
+    payload = s.model_dump()
+    payload["landmarks"] = clean_landmarks
+    await db.settings.update_one({"_id": "global"}, {"$set": payload}, upsert=True)
+    return Settings(**payload)
+
+
+@api_router.get("/landmarks")
+async def get_landmarks():
+    effective = await _resolve_landmarks()
+    return {"defaults": LOCATION_LANDMARKS, "effective": effective}
 
 
 # ---- Uploads ----
@@ -254,8 +290,7 @@ SLUG RULES: lowercase kebab-case English, 45-70 chars, no stop words except natu
 """
 
 
-def _build_user_prompt(category: str, location: str):
-    landmark = LOCATION_LANDMARKS.get(location, f"{location} residential belt")
+def _build_user_prompt(category: str, location: str, landmark: str):
     location_slug = location.lower().replace(" ", "-")
     location_tag = location.replace(" ", "")
     return f"""Brief for a just-completed on-site execution.
@@ -309,10 +344,94 @@ def _sanitize_guardrails(text: str) -> str:
     return text
 
 
-async def _gemini_generate(category: str, location: str) -> GeneratedAssets:
+def _inject_hero_image(blog_html: str, image_url: Optional[str], alt_text: str) -> str:
+    if not image_url:
+        return blog_html
+    # Skip if a hero-image is already present
+    if re.search(r'class=["\'][^"\']*hero-image', blog_html):
+        return blog_html
+    hero = (
+        f'<img class="hero-image" src="{image_url}" '
+        f'alt="{alt_text}" loading="eager" />'
+    )
+    # Insert AFTER the LSI box if it exists, else at the very top.
+    m = re.search(r'(</div>)(?=\s*(?:<h1|<p|<h2|<section))', blog_html, flags=re.IGNORECASE)
+    if 'lsi-box' in blog_html.lower() and m:
+        # Insert hero after the first closing </div> of the lsi-box
+        lsi_end = re.search(r'lsi-box.*?</div>', blog_html, flags=re.IGNORECASE | re.DOTALL)
+        if lsi_end:
+            end_idx = lsi_end.end()
+            return blog_html[:end_idx] + "\n" + hero + "\n" + blog_html[end_idx:]
+    return hero + "\n" + blog_html
+
+
+def _build_json_ld(
+    category: str,
+    location: str,
+    slug: str,
+    image_url: Optional[str],
+    description: str,
+) -> str:
+    import json as _json
+
+    page_url = f"{BRAND_SITE}/{slug}" if slug else BRAND_SITE
+    graph = [
+        {
+            "@type": "LocalBusiness",
+            "@id": f"{BRAND_SITE}#business",
+            "name": BRAND_LEGAL_NAME,
+            "founder": "Ashok Kumar",
+            "telephone": BRAND_TEL,
+            "url": BRAND_SITE,
+            "priceRange": "₹₹₹",
+            "address": {
+                "@type": "PostalAddress",
+                "addressLocality": BRAND_ADDRESS_LOCALITY,
+                "addressRegion": BRAND_REGION,
+                "addressCountry": BRAND_COUNTRY,
+            },
+            "areaServed": [
+                {"@type": "Place", "name": f"{loc}, Pune"} for loc in LOCATIONS
+            ],
+        },
+        {
+            "@type": "Article",
+            "@id": f"{page_url}#article",
+            "headline": f"{category} in {location}, Pune — Direct Factory Execution",
+            "description": description[:220],
+            "mainEntityOfPage": page_url,
+            "author": {"@type": "Person", "name": "Ashok Kumar"},
+            "publisher": {"@id": f"{BRAND_SITE}#business"},
+            "keywords": [
+                category,
+                f"{location} Pune interiors",
+                "BWP Marine Ply",
+                "Hettich fittings",
+                "Hafele fittings",
+                "factory joinery",
+                "45-day delivery",
+            ],
+            "datePublished": datetime.now(timezone.utc).date().isoformat(),
+        },
+    ]
+    if image_url:
+        graph[1]["image"] = image_url
+    ld = {"@context": "https://schema.org", "@graph": graph}
+    payload = _json.dumps(ld, ensure_ascii=False)
+    return f'<script type="application/ld+json">{payload}</script>'
+
+
+async def _gemini_generate(
+    category: str,
+    location: str,
+    image_urls: Optional[List[str]] = None,
+) -> GeneratedAssets:
     settings_doc = await db.settings.find_one({"_id": "global"}, {"_id": 0}) or {}
     use_emergent = settings_doc.get("use_emergent_key", True)
     api_key = EMERGENT_KEY if use_emergent else (settings_doc.get("gemini_api_key") or EMERGENT_KEY)
+
+    landmarks = await _resolve_landmarks()
+    landmark = landmarks.get(location, f"{location} residential belt")
 
     chat = LlmChat(
         api_key=api_key,
@@ -320,26 +439,44 @@ async def _gemini_generate(category: str, location: str) -> GeneratedAssets:
         system_message=_build_system_prompt(),
     ).with_model("gemini", "gemini-3.1-pro-preview")
 
-    resp = await chat.send_message(UserMessage(text=_build_user_prompt(category, location)))
+    resp = await chat.send_message(UserMessage(text=_build_user_prompt(category, location, landmark)))
     raw = _strip_markdown_leaks(resp if isinstance(resp, str) else str(resp))
 
     blog = _sanitize_guardrails(_extract("BLOG_HTML", raw))
     gbp = _sanitize_guardrails(_extract("GBP_UPDATE", raw))
     social = _sanitize_guardrails(_extract("SOCIAL_CAPTION", raw))
     slug = _extract("SLUG", raw).strip().lower()
-    # Fallback slug if model omits it
     if not slug:
         cat_part = re.sub(r"[^a-z0-9]+", "-", category.lower()).strip("-")
         loc_part = re.sub(r"[^a-z0-9]+", "-", location.lower()).strip("-")
         slug = f"{cat_part}-cost-{loc_part}-pune"
-    # Sanitize slug: kebab-case, strip disallowed chars
     slug = re.sub(r"[^a-z0-9-]+", "-", slug).strip("-")
     slug = re.sub(r"-{2,}", "-", slug)[:80]
 
     if not blog or not gbp or not social:
         raise HTTPException(status_code=502, detail="AI response was incomplete. Please retry.")
 
-    return GeneratedAssets(blog_html=blog, gbp_update=gbp, social_caption=social, slug=slug)
+    # Feature 3: hero image injection
+    featured = (image_urls or [None])[0]
+    hero_alt = f"{category} executed by Shri Sagateshwar India in {location}, Pune"
+    blog = _inject_hero_image(blog, featured, hero_alt)
+
+    # Feature 4: JSON-LD schema
+    description = re.sub(r"<[^>]+>", " ", blog)
+    description = re.sub(r"\s+", " ", description).strip()
+    schema = _build_json_ld(category, location, slug, featured, description)
+    blog = blog + "\n" + schema
+
+    blogger_permalink = f"{BRAND_SITE}/{slug}" if slug else None
+
+    return GeneratedAssets(
+        blog_html=blog,
+        gbp_update=gbp,
+        social_caption=social,
+        slug=slug,
+        featured_image_url=featured,
+        blogger_permalink=blogger_permalink,
+    )
 
 
 @api_router.post("/generate", response_model=GeneratedAssets)
@@ -349,7 +486,7 @@ async def generate_assets(req: GenerateRequest):
     if req.location not in LOCATIONS:
         raise HTTPException(status_code=400, detail="Invalid location")
     try:
-        assets = await _gemini_generate(req.category, req.location)
+        assets = await _gemini_generate(req.category, req.location, req.image_urls)
     except HTTPException:
         raise
     except Exception as e:
@@ -382,12 +519,19 @@ async def publish(req: PublishRequest):
     # Simulate publish latency per channel
     await asyncio.sleep(0.4)
 
+    slug = req.assets.slug or None
+    permalink = req.assets.blogger_permalink or (f"{BRAND_SITE}/{slug}" if slug else None)
+    featured_id = req.image_ids[0] if req.image_ids else None
+
     campaign = Campaign(
         category=req.category,
         location=req.location,
         channels=req.channels,
         assets=req.assets,
         image_ids=req.image_ids,
+        slug=slug,
+        featured_image_id=featured_id,
+        blogger_permalink=permalink,
     )
     await db.campaigns.insert_one(campaign.model_dump())
     return campaign

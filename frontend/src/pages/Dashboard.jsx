@@ -77,7 +77,11 @@ export default function Dashboard() {
     setGenerating(true);
     setAssets(null);
     try {
-      const { data } = await axios.post(`${API}/generate`, { category, location });
+      const { data } = await axios.post(`${API}/generate`, {
+        category,
+        location,
+        image_urls: images.map((i) => i.url),
+      });
       setAssets(data);
       toast.success("AI assets generated");
     } catch (e) {
@@ -259,6 +263,32 @@ export default function Dashboard() {
             {!generating && assets && (
               <>
                 <GeneratedPreview assets={assets} />
+
+                {assets.blogger_permalink && (
+                  <div
+                    className="mt-6 rounded-md border border-[#2A2A2A] bg-[#0f0f0f] p-4 flex items-center gap-4"
+                    data-testid="blogger-permalink-preview"
+                  >
+                    <div className="flex-1 min-w-0">
+                      <div className="text-[10px] uppercase tracking-[0.22em] text-[#D4AF37] mb-1">
+                        Blogger Permalink · pushed on publish
+                      </div>
+                      <code className="block text-xs text-[#F5F5F5] font-mono truncate">
+                        {assets.blogger_permalink}
+                      </code>
+                    </div>
+                    {assets.featured_image_url && (
+                      <div className="hidden sm:block shrink-0">
+                        <img
+                          src={assets.featured_image_url}
+                          alt="hero"
+                          className="w-16 h-16 rounded-md object-cover border border-[#2A2A2A]"
+                          data-testid="permalink-hero-thumb"
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 <div className="mt-8 pt-6 border-t border-[#2A2A2A]">
                   <div className="flex items-center justify-between mb-4">

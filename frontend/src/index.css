@@ -84,6 +84,17 @@ body {
 .blog-preview td { color: #C7C7C7; }
 .blog-preview strong { color: #F5F5F5; }
 
+.blog-preview .hero-image {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 380px;
+    object-fit: cover;
+    border-radius: 8px;
+    margin: 0 0 1.5rem;
+    border: 1px solid #2A2A2A;
+}
+
 /* LSI keyword box at top of blog */
 .blog-preview .lsi-box {
     border: 1px solid #D4AF37;
