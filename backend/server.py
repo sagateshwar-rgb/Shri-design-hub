@@ -190,6 +190,8 @@ class GeneratedAssets(BaseModel):
     blog_search_description: Optional[str] = None
     blog_labels: Optional[str] = None
     blog_body: Optional[str] = None
+    blog_image_seo: Optional[str] = None
+    blog_schema: Optional[str] = None
 
 
 class PublishRequest(BaseModel):
@@ -402,12 +404,52 @@ OUTPUT CONTRACT — emit ONLY the 3 delimited blocks below, in this exact order.
 </LANDING_PAGE>
 
 <BLOG_POST>
-<h3>SLUG:</h3><p>[lowercase kebab-case, ends with -location-pune]</p>
-<h3>POST TITLE:</h3><h1>[compelling, keyword-rich Blogger post title — same as the on-page H1]</h1>
-<h3>SEARCH DESCRIPTION:</h3><p>[Blogger meta description, STRICTLY UNDER 150 characters, MUST contain the phone "7038437427" verbatim, must include the location name, no line breaks]</p>
+<h3>SLUG:</h3><p>[lowercase kebab-case, MUST start with "best-", format "best-<product-keywords>-<location-lowercased>-pune", 45-70 chars]</p>
+<h3>POST TITLE:</h3><h1>[compelling, keyword-rich Blogger post title — same as the on-page H1 — MUST contain both the product and the location naturally]</h1>
+<h3>SEARCH DESCRIPTION:</h3><p>[Blogger meta description, STRICTLY UNDER 150 characters, MUST contain the phone "7038437427" verbatim, MUST include the location name, no line breaks]</p>
 <h3>LABELS:</h3><p>[EXACTLY 6 HIGH-VOLUME LSI keywords, comma-separated on ONE line, no numbering. AT LEAST 1 of the 6 MUST begin with the modifier "Best " (e.g., "Best Modular Kitchen in Ravet", "Best Acrylic Kitchen in PCMC"). Each keyword is a real transactional Pune search phrase — never a generic word. Example line: "Modular Kitchen Wakad, Interior Designer Wakad Pune, Turnkey Home Interiors, PUR Edge Banding, IS 710 BWP Plywood, Best Modular Kitchen in Wakad"]</p>
 <h3>ARTICLE (450 words):</h3>
-[450-word deep-dive technical guide using h2/h3/p covering: material physics of BWP Marine-Grade IS:710 core, PUR (polyurethane) edge banding vs EVA hot-melt, Hettich / Hafele articulated hardware selection, factory-to-site laser alignment, and 45-day handover milestones. End with a <p> containing <a href="tel:+917038437427">7038437427</a> and <a href="https://sagateshwar.in">sagateshwar.in</a>.]
+[450-word deep-dive technical guide in clean semantic HTML. Structure:
+ • Use <h2> for the 3-5 core sections and <h3> for technical sub-sections. NEVER use <p><strong>...</strong></p> as a header substitute.
+ • Cover: material physics of BWP Marine-Grade IS:710 core, PUR (polyurethane) edge banding vs EVA hot-melt, Hettich / Hafele articulated hardware selection, factory-to-site laser alignment, and 45-day handover milestones.
+ • MUST embed EXACTLY 2 in-flow anchor links to https://sagateshwar.in inside <p> paragraphs:
+    (i) one transactional geo-specific anchor like <a href="https://sagateshwar.in">modular kitchen factory in {{Location}}</a> — vary the anchor phrase to match the product;
+    (ii) one brand anchor like <a href="https://sagateshwar.in">Shri Sagateshwar India</a>.
+ • End with a closing <p> containing <a href="tel:+917038437427">7038437427</a> and <a href="https://sagateshwar.in">sagateshwar.in</a>.]
+<h3>IMAGE SEO:</h3>
+<ol>
+<li><strong>Filename:</strong> [best-<product-slug>-<location-slug>.webp, kebab-case, ends .webp] — <strong>Alt Tag:</strong> [70-110 char alt tag containing product + location + one USP]</li>
+<li><strong>Filename:</strong> [second unique kebab-case .webp filename] — <strong>Alt Tag:</strong> [different alt tag]</li>
+<li><strong>Filename:</strong> [third unique kebab-case .webp filename] — <strong>Alt Tag:</strong> [different alt tag]</li>
+<li><strong>Filename:</strong> [fourth unique kebab-case .webp filename] — <strong>Alt Tag:</strong> [different alt tag]</li>
+</ol>
+<h3>JSON-LD SCHEMA:</h3>
+<pre>&lt;script type="application/ld+json"&gt;
+{{
+  "@context": "https://schema.org",
+  "@graph": [
+    {{
+      "@type": "Article",
+      "headline": "[same as POST TITLE]",
+      "image": ["https://sagateshwar.in/[first-image-filename-from-image-seo-block]"],
+      "author": {{"@type":"Person","name":"Ashok Kumar"}},
+      "publisher": {{"@type":"Organization","name":"Shri Sagateshwar India","logo":{{"@type":"ImageObject","url":"https://sagateshwar.in/logo.png"}}}},
+      "datePublished": "[YYYY-MM-DD today's date]",
+      "mainEntityOfPage": "https://sagateshwar.in/[slug-from-slug-block]"
+    }},
+    {{
+      "@type": "LocalBusiness",
+      "name": "Shri Sagateshwar India",
+      "telephone": "+917038437427",
+      "email": "Sagateshwar@gmail.com",
+      "url": "https://sagateshwar.in",
+      "address": {{"@type":"PostalAddress","addressLocality":"Pune","addressRegion":"Maharashtra","addressCountry":"IN"}},
+      "areaServed": "{{Location}}, Pune",
+      "aggregateRating": {{"@type":"AggregateRating","ratingValue":"4.9","reviewCount":"187"}}
+    }}
+  ]
+}}
+&lt;/script&gt;</pre>
 </BLOG_POST>
 
 <GBP_POST>
@@ -635,10 +677,20 @@ async def _generate_technical(category: str, location: str, landmark: str, chall
         )
         return re.sub(r'\s+', ' ', (m.group(1) if m else '')).strip()
 
+    def _match_block(header_label: str, block: str, opening_tag: str, closing_tag: str) -> str:
+        m = re.search(
+            rf'<h3>[^<]*{re.escape(header_label)}[^<]*</h3>\s*(<{opening_tag}[^>]*>.*?</{closing_tag}>)',
+            block,
+            re.IGNORECASE | re.DOTALL,
+        )
+        return m.group(1).strip() if m else ''
+
     slug_val = _match("SLUG:", blog)
     blog_title = _match("POST TITLE:", blog, "h1") or _match("H1:", blog, "h1")
     blog_search_description = _match("SEARCH DESCRIPTION:", blog)
     blog_labels_raw = _match("LABELS:", blog)
+    blog_image_seo = _match_block("IMAGE SEO", blog, "ol", "ol")
+    blog_schema = _match_block("JSON-LD SCHEMA", blog, "pre", "pre")
 
     # Ensure at least one label starts with "Best " — if the model missed it, prepend a fallback
     labels = [x.strip() for x in blog_labels_raw.split(",") if x.strip()] if blog_labels_raw else []
@@ -652,22 +704,38 @@ async def _generate_technical(category: str, location: str, landmark: str, chall
         appended = f"{blog_search_description} · 7038437427"
         blog_search_description = appended[:150]
 
-    # Extract the article body (everything after the "ARTICLE" header, or fall back to the whole block minus metadata)
+    # Extract the article body (everything after ARTICLE header up to IMAGE SEO / JSON-LD / end)
     body_match = re.search(
-        r'<h3>ARTICLE[^<]*</h3>\s*(.*)$',
+        r'<h3>ARTICLE[^<]*</h3>\s*(.*?)(?=<h3>IMAGE SEO|<h3>JSON-LD SCHEMA|$)',
         blog,
         re.IGNORECASE | re.DOTALL,
     )
     blog_body = body_match.group(1).strip() if body_match else blog
 
-    # Slug fallback
+    # ---- Enforce 2 in-flow anchor backlinks to sagateshwar.in inside the article body ----
+    anchor_hrefs = re.findall(r'href="([^"]*sagateshwar\.in[^"]*)"', blog_body)
+    if len(anchor_hrefs) < 2:
+        loc_ctx = location
+        cat_short = (category.split("·")[0] if "·" in category else category).strip().lower()
+        syndication = (
+            f'<p>For a factory walk-through of our '
+            f'<a href="https://sagateshwar.in">{cat_short} factory in {loc_ctx}</a>, '
+            f'connect with the master craftsman at <a href="https://sagateshwar.in">Shri Sagateshwar India</a>.</p>'
+        )
+        # Prepend before the final closing paragraph so it stays inline within the article flow
+        blog_body = blog_body + "\n" + syndication
+
+    # ---- Slug fallback with "best-" prefix enforcement ----
     slug = (slug_val or "").lower()
     if not slug:
         cat_part = re.sub(r"[^a-z0-9]+", "-", category.lower()).strip("-")
         loc_part = re.sub(r"[^a-z0-9]+", "-", location.lower()).strip("-")
-        slug = f"{cat_part}-{loc_part}-pune"
+        slug = f"best-{cat_part}-{loc_part}-pune"
     slug = re.sub(r"[^a-z0-9-]+", "-", slug).strip("-")
-    slug = re.sub(r"-{2,}", "-", slug)[:80]
+    slug = re.sub(r"-{2,}", "-", slug)
+    if not slug.startswith("best-"):
+        slug = f"best-{slug}"
+    slug = slug[:80]
 
     if not blog or not gbp:
         raise HTTPException(status_code=502, detail="Technical batch was incomplete. Please retry.")
@@ -675,9 +743,12 @@ async def _generate_technical(category: str, location: str, landmark: str, chall
     featured = (image_urls or [None])[0]
     hero_alt = f"{category} executed by Shri Sagateshwar India in {location}, Pune"
     blog = _inject_hero_image(blog, featured, hero_alt)
-    # Also inject hero into the standalone body (so downstream previews stay consistent)
     blog_body = _inject_hero_image(blog_body, featured, hero_alt)
     blogger_permalink = f"{BRAND_SITE}/{slug}" if slug else None
+
+    # ---- GBP-Blogger syndication CTA (append if missing) ----
+    if gbp and "read the complete technical guide" not in gbp.lower():
+        gbp = gbp.rstrip() + "\n\nRead the complete technical guide here: [Paste your Blogger Post URL]"
 
     return {
         "blog_html": blog,
@@ -690,6 +761,8 @@ async def _generate_technical(category: str, location: str, landmark: str, chall
         "blog_search_description": blog_search_description or None,
         "blog_labels": blog_labels or None,
         "blog_body": blog_body or None,
+        "blog_image_seo": blog_image_seo or None,
+        "blog_schema": blog_schema or None,
     }
 
 
@@ -745,6 +818,8 @@ async def _gemini_generate(
         blog_search_description=tech.get("blog_search_description"),
         blog_labels=tech.get("blog_labels"),
         blog_body=tech.get("blog_body"),
+        blog_image_seo=tech.get("blog_image_seo"),
+        blog_schema=tech.get("blog_schema"),
         psychology_angles=creative["psychology_angles"],
         cinematic_render=creative["cinematic_render"],
         visual_prompts=creative["visual_prompts"],

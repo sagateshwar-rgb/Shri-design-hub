@@ -369,6 +369,61 @@ export default function GeneratedPreview({ assets, images = [], category, locati
                 mono
               />
             )}
+
+            {/* Image SEO Recommendations */}
+            {assets.blog_image_seo && (
+              <div data-testid="blog-image-seo-block">
+                <div className="flex items-center justify-between mb-1.5">
+                  <div className="text-[10px] uppercase tracking-[0.22em] text-[#a0a0a0]">
+                    Image SEO · Filenames & Alt Tags
+                  </div>
+                  <CopyButton
+                    text={(assets.blog_image_seo || "")
+                      .replace(/<[^>]+>/g, " ")
+                      .replace(/\s+/g, " ")
+                      .trim()}
+                    testid="copy-blog-image-seo"
+                  />
+                </div>
+                <div
+                  className="image-seo-list rounded border border-[#2A2A2A] bg-[#141414] px-4 py-3 text-xs text-[#C7C7C7] leading-relaxed"
+                  data-testid="blog-image-seo-value"
+                  dangerouslySetInnerHTML={{ __html: assets.blog_image_seo }}
+                />
+                <div className="mt-1.5 text-[10px] text-[#7a7a7a]">
+                  Rename each on-site photo before upload — Google Images ranks the filename first.
+                </div>
+              </div>
+            )}
+
+            {/* JSON-LD Schema */}
+            {assets.blog_schema && (
+              <div data-testid="blog-schema-block">
+                <div className="flex items-center justify-between mb-1.5">
+                  <div className="text-[10px] uppercase tracking-[0.22em] text-[#a0a0a0]">
+                    JSON-LD Schema · Article + LocalBusiness
+                  </div>
+                  <CopyButton
+                    text={(assets.blog_schema || "")
+                      .replace(/^<pre[^>]*>/i, "")
+                      .replace(/<\/pre>$/i, "")
+                      .replace(/&lt;/g, "<")
+                      .replace(/&gt;/g, ">")
+                      .replace(/&amp;/g, "&")
+                      .trim()}
+                    testid="copy-blog-schema"
+                  />
+                </div>
+                <div
+                  className="rounded border border-[#2A2A2A] bg-[#0A0A0A] px-3 py-2 text-[11px] text-[#7a9a7a] font-mono max-h-56 overflow-y-auto"
+                  data-testid="blog-schema-value"
+                  dangerouslySetInnerHTML={{ __html: assets.blog_schema }}
+                />
+                <div className="mt-1.5 text-[10px] text-[#7a7a7a]">
+                  Paste inside Blogger → HTML view (right before the closing content) for rich-snippet eligibility.
+                </div>
+              </div>
+            )}
           </div>
         </div>
 

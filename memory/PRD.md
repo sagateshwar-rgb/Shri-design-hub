@@ -59,6 +59,16 @@ Full-stack Marketing Command Dashboard for interior design brand 'Shri Sagateshw
 - Blog tab now shows a dedicated "Blogger Metadata Box" above the article body with Post Title / Search Description / Labels / Permalink Slug — each with a Copy button, live helper text ("143 / 150 chars · 7038437427 ✓", "6 labels · \"Best\" modifier ✓"), and label chips (the "Best" chip highlighted in gold with a ★)
 - Verified with real Gemini output: 143-char description with phone, 6 labels including "Best Modular Kitchen in Ravet"
 
+## Implemented (2026-02-03 — Blogger SEO Deep Package)
+- **Slug format** now enforced as `best-<product-slug>-<location-slug>-pune` (backend prefixes `best-` if the model missed it)
+- **On-Page SEO Architecture** in the article body:
+  - H2 for core sections, H3 for technical sub-sections (no `<p><strong>` header substitutes)
+  - Exactly 2 in-flow anchor links to `https://sagateshwar.in` — one transactional geo anchor (e.g., "modular kitchen factory in Ravet"), one brand anchor ("Shri Sagateshwar India"). If missing, backend injects a syndication footer.
+- **Image SEO** new field `blog_image_seo`: 4 recommended .webp filenames + keyword-loaded Alt Tags rendered in the Metadata Box with a Copy button
+- **JSON-LD Schema** new field `blog_schema`: Article + LocalBusiness `@graph` pre-formatted for direct paste into Blogger HTML view, rendered in the Metadata Box with a "Copy" that strips `<pre>`/HTML entities to give clean pasteable JSON-LD
+- **GBP-Blogger Syndication**: Backend appends `Read the complete technical guide here: [Paste your Blogger Post URL]` to every GBP post if missing
+- Verified with real Gemini call to Ravet parallel kitchen: slug `best-parallel-modular-kitchen-ravet-pune`, 4 image SEO recs, valid schema, 3 sagateshwar.in anchors in body, GBP syndication CTA appended
+
 ## Personas
 - **Primary**: Ashok Kumar (owner) — publishes 1 campaign per completed site
 - **Future**: Sales lead — could reuse history for follow-up outreach
