@@ -28,6 +28,7 @@ import {
   SelectSeparator,
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -47,6 +48,8 @@ export default function Dashboard() {
   const [customCategory, setCustomCategory] = useState("");
   const [showCustom, setShowCustom] = useState(false);
   const [location, setLocation] = useState("");
+  const [landmark, setLandmark] = useState("");
+  const [challenge, setChallenge] = useState("");
   const [images, setImages] = useState([]);
   const [generating, setGenerating] = useState(false);
   const [assets, setAssets] = useState(null);
@@ -71,7 +74,12 @@ export default function Dashboard() {
   }, []);
 
   const effectiveCategory = showCustom ? customCategory.trim() : category;
-  const canGenerate = effectiveCategory.length >= 3 && location && !generating;
+  const canGenerate =
+    effectiveCategory.length >= 3 &&
+    location &&
+    landmark.trim().length >= 4 &&
+    challenge.trim().length >= 8 &&
+    !generating;
 
   useEffect(() => {
     if (effectiveCategory && location) {
@@ -96,14 +104,21 @@ export default function Dashboard() {
     setGenerating(true);
     setAssets(null);
     setPreviewLink(null);
+    const payload = {
+      category: effectiveCategory,
+      location,
+      landmark: landmark.trim(),
+      challenge: challenge.trim(),
+      image_urls: images.map((i) => i.url),
+    };
     try {
-      const { data } = await axios.post(`${API}/generate`, {
-        category: effectiveCategory,
-        location,
-        image_urls: images.map((i) => i.url),
-      });
-      setAssets(data);
-      toast.success("AI assets generated");
+      // Fire technical + creative batches in parallel to stay under the ingress upstream timeout.
+      const [tech, creative] = await Promise.all([
+        axios.post(`${API}/generate/technical`, payload),
+        axios.post(`${API}/generate/creative`, payload),
+      ]);
+      setAssets({ ...tech.data, ...creative.data });
+      toast.success("11-asset CMO pack ready");
     } catch (e) {
       const msg = e?.response?.data?.detail || "Generation failed";
       toast.error(msg);
@@ -156,6 +171,16 @@ export default function Dashboard() {
     setLocation(l);
     setAssets(null);
     setPreviewLink(null);
+    // Auto-suggest a landmark from Settings landmark map if empty
+    if (!landmark.trim()) {
+      axios
+        .get(`${API}/landmarks`)
+        .then(({ data }) => {
+          const cue = data?.effective?.[l];
+          if (cue) setLandmark(cue);
+        })
+        .catch(() => {});
+    }
     toast.info(`Locked in ${c} · ${l}`);
   };
 
@@ -214,7 +239,7 @@ export default function Dashboard() {
             Compose today&rsquo;s campaign.
           </h2>
           <p className="text-sm text-[#7a7a7a] mt-2 max-w-lg">
-            Upload the on-site execution, choose the piece and Pune locality, and let Gemini draft blog, GBP and social assets — all guarded by brand rules.
+            Upload the on-site execution, pick the piece + Pune locality + landmark + challenge — Gemini drafts your full 11-asset CMO pack: strategy, DSLR prompts, landing page, blog, GBP, ads, reels, socials and WhatsApp drip.
           </p>
         </div>
         <div className="grid grid-cols-3 gap-3">
@@ -346,6 +371,37 @@ export default function Dashboard() {
                 </span>
               </div>
             )}
+
+            <div className="flex items-center gap-2 mb-4 mt-6">
+              <MapPin size={16} className="text-[#D4AF37]" />
+              <div className="text-xs uppercase tracking-[0.22em] text-[#a0a0a0]">Local Landmark</div>
+            </div>
+            <Input
+              value={landmark}
+              onChange={(e) => setLandmark(e.target.value)}
+              placeholder="e.g., near Wakad Chowk, opposite Cummins Circle"
+              data-testid="input-landmark"
+              className="bg-[#141414] border-[#2A2A2A] text-[#F5F5F5] h-11 focus-visible:ring-[#D4AF37] focus-visible:ring-1"
+            />
+            <div className="mt-1.5 text-[10px] text-[#7a7a7a]">
+              A specific street, chowk or society Gemini can name-drop in the copy.
+            </div>
+
+            <div className="flex items-center gap-2 mb-4 mt-6">
+              <Warning size={16} className="text-[#D4AF37]" />
+              <div className="text-xs uppercase tracking-[0.22em] text-[#a0a0a0]">Architectural Challenge</div>
+            </div>
+            <Textarea
+              value={challenge}
+              onChange={(e) => setChallenge(e.target.value)}
+              placeholder="e.g., L-shaped 12ft kitchen with a load-bearing pillar mid-run; homeowner needs seamless corner storage without site cutting."
+              rows={4}
+              data-testid="input-challenge"
+              className="bg-[#141414] border-[#2A2A2A] text-[#F5F5F5] focus-visible:ring-[#D4AF37] focus-visible:ring-1 text-sm resize-none"
+            />
+            <div className="mt-1.5 text-[10px] text-[#7a7a7a]">
+              The trigger / problem the piece solves. Fuels the AIDA angle in every asset.
+            </div>
           </Card>
 
           <Card className="bg-[#0f0f0f] border-[#2A2A2A] p-6">
@@ -369,7 +425,7 @@ export default function Dashboard() {
             ) : (
               <>
                 <MagicWand size={18} weight="fill" className="mr-2" />
-                Generate 3 Assets with Gemini
+                Generate 11-Asset CMO Pack
               </>
             )}
           </Button>
@@ -572,7 +628,7 @@ function EmptyPreview() {
       </div>
       <div className="font-serif text-2xl text-[#F5F5F5]">Awaiting your brief.</div>
       <div className="text-sm text-[#7a7a7a] mt-2 max-w-sm">
-        Pick a category and Pune location, then trigger the Gemini engine to draft your blog, GBP and social assets in one shot.
+        Pick a category, Pune location, drop a landmark and the architectural challenge — then let the CMO engine draft all 11 assets: strategy, cinematic render, DSLR prompts, landing page, blog, GBP, Meta ad, reels, IG/LinkedIn, Facebook and WhatsApp drip.
       </div>
     </div>
   );

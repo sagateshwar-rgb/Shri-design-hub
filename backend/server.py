@@ -165,6 +165,8 @@ class GenerateRequest(BaseModel):
     category: str
     location: str
     image_urls: List[str] = []
+    landmark: Optional[str] = None
+    challenge: Optional[str] = None
 
 
 class GeneratedAssets(BaseModel):
@@ -174,6 +176,15 @@ class GeneratedAssets(BaseModel):
     slug: str = ""
     featured_image_url: Optional[str] = None
     blogger_permalink: Optional[str] = None
+    # ---- CMO 11-asset extended fields (2026-02-02) ----
+    psychology_angles: Optional[str] = None
+    cinematic_render: Optional[str] = None
+    visual_prompts: Optional[str] = None
+    landing_page: Optional[str] = None
+    meta_ad: Optional[str] = None
+    reels_script: Optional[str] = None
+    facebook_post: Optional[str] = None
+    whatsapp_drip: Optional[str] = None
 
 
 class PublishRequest(BaseModel):
@@ -341,69 +352,140 @@ async def download_image(file_id: str):
 
 
 # ---- AI Generation ----
-def _build_system_prompt():
+BRAND_CORE_BLOCK = """BRAND PROFILE (weave organically into every asset):
+- Business: Shri Sagateshwar India
+- Director / Master Craftsman: Ashok Kumar
+- Phone: 7038437427 (display as 7038437427 in Hinglish assets, +91 70384 37427 in English)
+- Email: Sagateshwar@gmail.com
+- Web: sagateshwar.in
+- Core USPs (mandatory reinforcement):
+  1. Zero-Tolerance Direct In-House Master Joinery
+  2. Guaranteed 45-Day Handover Assurance
+  3. Direct Factory-to-Site Laser Alignment
+  4. IS:710 Certified Calibrated BWP Marine-Grade Cores
+  5. Genuine Hettich / Hafele hardware only"""
+
+
+def _banned_block():
     prohibited_str = ", ".join(f'"{w}"' for w in PROHIBITED_WORDS)
-    return f"""You are the senior High-Ticket SEO copywriter for "Shri Sagateshwar India", a premium interior design house in Pune owned by Ashok Kumar. You write for affluent Pune homeowners who compare on craftsmanship, not price.
+    return f"""STRICTLY BANNED WORDS — never use, not even as substrings: {prohibited_str}.
+Replace with authority language: "investment-grade", "value engineered", "in-house craftsman", "quality assurance", "curated tier".
+Never AI-preface ("Sure", "Here is", "As an AI"). No markdown fences, no backticks, no "```"."""
 
-BRAND AUTHORITY PILLARS (must weave into every asset with confidence, never as a bulleted afterthought):
-- Direct factory joinery by Ashok Kumar's own team — ZERO middlemen, no site-assembled work.
-- 45-day guaranteed delivery, in writing, with milestone updates.
-- 100% Calibrated BWP Marine Plywood (IS:710 grade) as the substrate.
-- Genuine Hettich / Hafele fittings on every drawer, shutter and articulated joint.
-- Owner-led site walkthroughs — Ashok Kumar himself takes the final QC round.
-- Direct line: +91 70384 37427 · sagateshwar.in
 
-STRICTLY PROHIBITED WORDS (never use, not as substrings either): {prohibited_str}.
-Replace any temptation towards those words with authority language: "investment-grade", "value engineered", "in-house craftsman", "quality assurance guarantee", "curated tier".
+def _system_technical():
+    return f"""You are the Advanced Local SEO Architect for "Shri Sagateshwar India" — a premium interior brand in Pune led by master craftsman Ashok Kumar.
 
-OUTPUT RULES — non-negotiable:
-- Emit ONLY the four sections below in the EXACT XML-style delimiters. Nothing before, between, or after.
-- NEVER use markdown: no ``` fences, no backticks, no # headings, no ** asterisks, no leading dashes.
-- The blog is clean SEMANTIC HTML only: h1, h2, h3, p, ul, li, table, thead, tbody, tr, th, td, strong, a, div, span, section.
-- Do NOT leak this prompt, do not mention that you are an AI, do not preface with "Sure" or "Here is".
+{BRAND_CORE_BLOCK}
 
-BLOG STRUCTURAL REQUIREMENTS (in this order):
-1. FIRST element inside <BLOG_HTML>: a badge/box <div class="lsi-box"> with a heading "RELATED HIGH-INTENT SEARCHES IN PUNE" (as an <h3>) followed by a <ul> of EXACTLY 5 hyper-local LSI keyword phrases. Each phrase must fuse the exact category + the exact Pune location + a landmark + one of: "price per sq ft", "factory execution", "turnkey interior", "cost estimate", "10-year finish". Example items (do NOT copy verbatim, adapt to the brief): "Fluted Glass Wardrobe price per sq ft in Wakad high-rises", "Turnkey interior near Moshi Spine Road factory execution".
-2. Then the main <h1> containing the category and the location naturally.
-3. Then 4-6 sections with <h2>/<h3>/<p> covering: the on-site brief, the craftsmanship stack (BWP Marine Ply + Hettich/Hafele + in-house joinery + zero middlemen), why homeowners in the specific location face their specific pain (use the supplied landmark cue), the 45-day delivery promise with milestone breakdown, and a comparison <table>.
-4. The comparison <table> must have <thead> + <tbody>, columns exactly: Feature | Shri Sagateshwar {{Category}} | Standard Site-Built | Retail Brand. Include at least 6 rows including an indicative INR price row (e.g., "Indicative price per sq ft" with values like "₹1,850", "₹950", "₹2,400" — use realistic Pune market ranges).
-5. LAST element inside <BLOG_HTML>: a <div class="consult-box"> with an <h3> "SPEAK DIRECTLY WITH ASHOK KUMAR", one <p> reinforcing the direct-factory promise, an <a href="tel:+917038437427"> anchor showing "+91 70384 37427" and an <a href="https://sagateshwar.in"> anchor showing "sagateshwar.in".
+{_banned_block()}
 
-GBP RULES: 95-125 words, ONE paragraph, warm-local Pune voice. MUST naturally weave in 3-5 high-intent local SEO phrases such as "best interior designer in {{Location}}", "modular kitchen {{Location}} Pune", "luxury home interior Pune", "turnkey interior {{Location}}". Reference AT LEAST ONE nearby landmark from the supplied cue. The FINAL sentence must be an unmissable call-to-action written verbatim as: "Call Ashok Kumar: +91 7038437427".
+LANGUAGE: British/Indian Professional English. Engineering-precise, zero fluff. Semantic HTML only using: h1, h2, h3, p, ul, ol, li, table, thead, tbody, tr, th, td, strong, a, div, span, section, pre, script.
 
-SOCIAL RULES: 60-90 words with 2-4 line breaks and 3-5 interior/design emojis (no faces, no robots). Last line MUST be exactly 15 hashtags separated by single spaces, mixing #{{LocationNoSpaces}}Interiors, #PuneInteriors, category tag, craft tags (#BWPMarinePly #HettichFittings #FactoryJoinery), and landmark tags.
+OUTPUT CONTRACT — emit ONLY the 3 delimited blocks below, in this exact order. Nothing before <LANDING_PAGE>, nothing after </GBP_POST>.
 
-SLUG RULES: lowercase kebab-case English, 45-70 chars, no stop words except natural connectors, ends with the location. Format: "<category-keywords>-cost-<location-lowercased>-pune". Example: "minimalist-cove-false-ceiling-cost-moshi-pune".
+<LANDING_PAGE>
+<h3>SLUG:</h3><p>[lowercase-kebab-case, 45-65 chars, ends with -location-lowercased-pune]</p>
+<h3>H1:</h3><h1>[compelling H1 with product + location]</h1>
+<h3>META TITLE:</h3><p>[under 60 chars, includes location]</p>
+<h3>META DESCRIPTION:</h3><p>[under 150 chars, MUST include "7038437427"]</p>
+<h3>LSI KEYWORDS (5 transactional):</h3><ul><li>…</li>×5</ul>
+<h3>BODY COPY (300 words):</h3>
+[300-word authoritative sales copy as h2/p/ul, hyper-local, reinforcing at least 3 of the 5 USPs, ending with <p> containing <a href="tel:+917038437427">7038437427</a> and <a href="https://sagateshwar.in">sagateshwar.in</a>]
+<h3>JSON-LD SCHEMA:</h3>
+<pre>[VALID JSON-LD as a &lt;script type="application/ld+json"&gt; block for @type "HomeAndConstructionBusiness" with name, image placeholder URL, telephone "+917038437427", email "Sagateshwar@gmail.com", url "https://sagateshwar.in", address (locality Pune, region Maharashtra, country IN), areaServed the location, and aggregateRating 4.9 with reviewCount 187.]</pre>
+</LANDING_PAGE>
+
+<BLOG_POST>
+<h3>SLUG:</h3><p>[lowercase kebab-case, ends with -location-pune]</p>
+<h3>H1:</h3><h1>[keyword-rich H1]</h1>
+<h3>LSI KEYWORDS (6, one starting with "Best"):</h3><ul><li>…</li>×6</ul>
+<h3>ARTICLE (450 words):</h3>
+[450-word deep-dive technical guide using h2/h3/p covering: material physics of BWP Marine-Grade IS:710 core, PUR (polyurethane) edge banding vs EVA hot-melt, Hettich / Hafele articulated hardware selection, factory-to-site laser alignment, and 45-day handover milestones. End with a <p> containing <a href="tel:+917038437427">7038437427</a> and <a href="https://sagateshwar.in">sagateshwar.in</a>.]
+</BLOG_POST>
+
+<GBP_POST>
+One paragraph, 85-95 words, warm-local English, references the exact landmark, weaves 3 transactional local SEO phrases (e.g., "best interior designer in {{Location}}", "modular kitchen {{Location}} Pune"). Then a line "Q: [likely intent question]" followed by "A: [1-2 sentence answer ending with 7038437427]".
+</GBP_POST>
 """
 
 
-def _build_user_prompt(category: str, location: str, landmark: str):
-    location_slug = location.lower().replace(" ", "-")
-    location_tag = location.replace(" ", "")
-    return f"""Brief for a just-completed on-site execution.
+def _system_creative():
+    return f"""You are the Chief Marketing Officer, Behavioural Psychologist, and AI Visual Strategist for "Shri Sagateshwar India".
 
-Category: {category}
-Pune Location: {location}
-Landmark / homeowner cue for this location: {landmark}
+{BRAND_CORE_BLOCK}
 
-Return ONLY this structure, nothing before or after:
+{_banned_block()}
 
-<SLUG>
-[lowercase kebab-case slug, 45-70 chars, must end with "-{location_slug}-pune"]
-</SLUG>
+LANGUAGE MIX:
+- Psychology Angles, Cinematic Render, Visual Prompts → British/Indian Professional English.
+- Meta Ad, Reels VO, Instagram/LinkedIn/Facebook caption, WhatsApp drip → URBAN HINGLISH (natural Devanagari-Latin blend like "Ashok Kumar sir ke factory se seedha aapke ghar tak — zero middleman"). NOT pidgin literal translation.
 
-<BLOG_HTML>
-[HTML per the structural requirements. Start with the <div class="lsi-box"> containing <h3>RELATED HIGH-INTENT SEARCHES IN PUNE</h3> and a <ul> of exactly 5 hyper-local LSI phrases mentioning "{location}" + landmark cues. Then the full authority article ~800-1000 words, comparison table, ending with <div class="consult-box"> including <a href="tel:+917038437427">+91 70384 37427</a> and <a href="https://sagateshwar.in">sagateshwar.in</a>. No markdown, no code fences.]
-</BLOG_HTML>
+Tone: Authoritative, engineering-focused, hyper-local, zero-nonsense.
 
-<GBP_UPDATE>
-[single warm-local paragraph, 95-125 words, references {location} and its landmark cue, weaves 3-5 high-intent local SEO phrases naturally, and the FINAL sentence is exactly: Call Ashok Kumar: +91 7038437427]
-</GBP_UPDATE>
+OUTPUT CONTRACT — emit ONLY the 8 delimited blocks below, in this exact order. Nothing before <PSYCHOLOGY_ANGLES>, nothing after </WHATSAPP_DRIP>.
 
-<SOCIAL_CAPTION>
-[caption with line breaks and 3-5 interior emojis, then EXACTLY 15 hashtags on the last line including #{location_tag}Interiors #PuneInteriors and category-specific tags]
-</SOCIAL_CAPTION>
+<PSYCHOLOGY_ANGLES>
+Three angles, one per line, each starting with the angle name in ALL CAPS followed by " — ":
+Line 1: ANGLE A · STATUS — 2 sentences painting aspirational status win for an affluent buyer.
+Line 2: ANGLE B · SPACE — 2 sentences on spatial / functional intelligence unlocked.
+Line 3: ANGLE C · DURABILITY — 2 sentences on engineering permanence (BWP IS:710 + Hettich/Hafele + 45-day handover).
+</PSYCHOLOGY_ANGLES>
+
+<CINEMATIC_RENDER>
+Exactly 4 lines. A 16:9 cinematic room walkthrough: camera movement, light temperature in Kelvin, materiality glimmers, and the last frame close-up on hardware or grain. British English.
+</CINEMATIC_RENDER>
+
+<VISUAL_PROMPTS>
+Four numbered DSLR photography prompts, each on its own paragraph, each 55-85 words, each ending with the exact camera parameter block: "Shot on Sony A7IV, 24-70mm f/2.8 GM, ISO 200, 1/125s, Kelvin 4200K, Adobe RGB, RAW". Formats:
+1. MASTER WIDE 16:9 — full-room reveal.
+2. EYE-LEVEL 4:5 — human-height buyer POV.
+3. MACRO DETAIL 16:9 — joint / hardware / grain close-up.
+4. CANDID LIFESTYLE 4:5 — homeowner interacting naturally.
+Reference the exact location + landmark in each prompt.
+</VISUAL_PROMPTS>
+
+<META_AD>
+Full AIDA framework in Hinglish:
+Headline: [<= 8 words, punchy Hinglish hook]
+Attention: [1 line Hinglish shock/curiosity]
+Interest: [2 lines Hinglish surfacing the challenge]
+Desire: [2 lines Hinglish stacking USPs]
+Action: [1 line Hinglish CTA including "Call Ashok Kumar sir — 7038437427"]
+CTA Button: [3-4 words Hinglish]
+</META_AD>
+
+<REELS_SCRIPT>
+A markdown-free HTML <table> with <thead>/<tbody> and columns exactly: Timestamp | Visual / B-roll | Kinetic Typography | Hinglish Voiceover. At least 6 rows covering 0-30 seconds of a high-retention reel. Kinetic typography words are ALL CAPS short bursts.
+</REELS_SCRIPT>
+
+<SOCIAL_POST>
+Hinglish caption for Instagram + LinkedIn cross-post. 90-140 words with 3-5 interior emojis (no faces). Then a bulleted <ul> of 4 technical highlights (BWP IS:710, PUR edge banding, Hettich/Hafele, 45-day handover). End with EXACTLY 25 hashtags on the final line, single-spaced, segmented in this order: 6 location tags, 6 category tags, 6 craft tags (#BWPMarinePly #PURedgeBanding #HettichFittings #HafeleHardware #LaserAlignment #FactoryJoinery), 4 city macro tags, 3 brand tags (#ShriSagateshwarIndia #AshokKumar #45DayHandover).
+</SOCIAL_POST>
+
+<FB_POST>
+Community-tone Hinglish discussion hook (60-90 words) targeting owners of newly-handed-over flats in the location, ending with an open question. Then a line "Search Tags:" followed by 8-10 comma-separated tags.
+</FB_POST>
+
+<WHATSAPP_DRIP>
+Two dated Hinglish messages:
+Day 1 — Awareness:
+[3-5 lines Hinglish introducing Ashok Kumar sir, direct-factory promise, soft nudge to visit sagateshwar.in]
+Day 3 — Closing Urgency:
+[3-5 lines Hinglish naming the 45-day handover, current-month slot scarcity, ending with "Abhi call kariye — 7038437427"]
+</WHATSAPP_DRIP>
 """
+
+
+def _user_brief(category: str, location: str, landmark: str, challenge: str) -> str:
+    return f"""Brief for a Pune execution.
+
+Product / Feature: {category}
+City / Sector: {location}, Pune
+Local Landmark: {landmark}
+Architectural Challenge / Trigger: {challenge}
+
+Emit only the delimited blocks. No preface, no markdown fences."""
 
 
 def _extract(tag: str, text: str) -> str:
@@ -508,61 +590,118 @@ def _build_json_ld(
     return f'<script type="application/ld+json">{payload}</script>'
 
 
+async def _run_gemini(system_msg: str, user_prompt: str, api_key: str) -> str:
+    chat = LlmChat(
+        api_key=api_key,
+        session_id=f"sagateshwar-{uuid.uuid4()}",
+        system_message=system_msg,
+    ).with_model("gemini", "gemini-3.1-pro-preview")
+    r = await chat.send_message(UserMessage(text=user_prompt))
+    return _strip_markdown_leaks(r if isinstance(r, str) else str(r))
+
+
+async def _resolve_api_key() -> str:
+    settings_doc = await db.settings.find_one({"_id": "global"}, {"_id": 0}) or {}
+    use_emergent = settings_doc.get("use_emergent_key", True)
+    return EMERGENT_KEY if use_emergent else (settings_doc.get("gemini_api_key") or EMERGENT_KEY)
+
+
+async def _resolve_brief(location: str, landmark_override: Optional[str], challenge: Optional[str]) -> tuple:
+    landmarks = await _resolve_landmarks()
+    landmark = (landmark_override or "").strip() or landmarks.get(location, f"{location} residential belt")
+    challenge = (challenge or "").strip() or "Standard site-built cabinetry loses alignment within 18 months in Pune's monsoon humidity; homeowner needs a factory-precision, IS:710 BWP core solution that lasts a decade."
+    return landmark, challenge
+
+
+async def _generate_technical(category: str, location: str, landmark: str, challenge: str, image_urls: Optional[List[str]] = None) -> dict:
+    api_key = await _resolve_api_key()
+    raw = await _run_gemini(_system_technical(), _user_brief(category, location, landmark, challenge), api_key)
+    landing = _sanitize_guardrails(_extract("LANDING_PAGE", raw))
+    blog = _sanitize_guardrails(_extract("BLOG_POST", raw))
+    gbp = _sanitize_guardrails(_extract("GBP_POST", raw))
+
+    slug_match = re.search(r'SLUG:\s*</h3>\s*<p>([^<]+)</p>', blog, re.IGNORECASE) if blog else None
+    slug = (slug_match.group(1).strip().lower() if slug_match else "")
+    if not slug:
+        cat_part = re.sub(r"[^a-z0-9]+", "-", category.lower()).strip("-")
+        loc_part = re.sub(r"[^a-z0-9]+", "-", location.lower()).strip("-")
+        slug = f"{cat_part}-{loc_part}-pune"
+    slug = re.sub(r"[^a-z0-9-]+", "-", slug).strip("-")
+    slug = re.sub(r"-{2,}", "-", slug)[:80]
+
+    if not blog or not gbp:
+        raise HTTPException(status_code=502, detail="Technical batch was incomplete. Please retry.")
+
+    featured = (image_urls or [None])[0]
+    hero_alt = f"{category} executed by Shri Sagateshwar India in {location}, Pune"
+    blog = _inject_hero_image(blog, featured, hero_alt)
+    blogger_permalink = f"{BRAND_SITE}/{slug}" if slug else None
+
+    return {
+        "blog_html": blog,
+        "gbp_update": gbp,
+        "landing_page": landing or None,
+        "slug": slug,
+        "featured_image_url": featured,
+        "blogger_permalink": blogger_permalink,
+    }
+
+
+async def _generate_creative(category: str, location: str, landmark: str, challenge: str) -> dict:
+    api_key = await _resolve_api_key()
+    raw = await _run_gemini(_system_creative(), _user_brief(category, location, landmark, challenge), api_key)
+    psychology = _sanitize_guardrails(_extract("PSYCHOLOGY_ANGLES", raw))
+    cinematic = _sanitize_guardrails(_extract("CINEMATIC_RENDER", raw))
+    visual_prompts = _sanitize_guardrails(_extract("VISUAL_PROMPTS", raw))
+    meta_ad = _sanitize_guardrails(_extract("META_AD", raw))
+    reels = _sanitize_guardrails(_extract("REELS_SCRIPT", raw))
+    social = _sanitize_guardrails(_extract("SOCIAL_POST", raw))
+    fb_post = _sanitize_guardrails(_extract("FB_POST", raw))
+    whatsapp = _sanitize_guardrails(_extract("WHATSAPP_DRIP", raw))
+
+    if not social:
+        raise HTTPException(status_code=502, detail="Creative batch was incomplete. Please retry.")
+
+    return {
+        "psychology_angles": psychology or None,
+        "cinematic_render": cinematic or None,
+        "visual_prompts": visual_prompts or None,
+        "meta_ad": meta_ad or None,
+        "reels_script": reels or None,
+        "social_caption": social,
+        "facebook_post": fb_post or None,
+        "whatsapp_drip": whatsapp or None,
+    }
+
+
 async def _gemini_generate(
     category: str,
     location: str,
     image_urls: Optional[List[str]] = None,
+    landmark_override: Optional[str] = None,
+    challenge: Optional[str] = None,
 ) -> GeneratedAssets:
-    settings_doc = await db.settings.find_one({"_id": "global"}, {"_id": 0}) or {}
-    use_emergent = settings_doc.get("use_emergent_key", True)
-    api_key = EMERGENT_KEY if use_emergent else (settings_doc.get("gemini_api_key") or EMERGENT_KEY)
-
-    landmarks = await _resolve_landmarks()
-    landmark = landmarks.get(location, f"{location} residential belt")
-
-    chat = LlmChat(
-        api_key=api_key,
-        session_id=f"sagateshwar-{uuid.uuid4()}",
-        system_message=_build_system_prompt(),
-    ).with_model("gemini", "gemini-3.1-pro-preview")
-
-    resp = await chat.send_message(UserMessage(text=_build_user_prompt(category, location, landmark)))
-    raw = _strip_markdown_leaks(resp if isinstance(resp, str) else str(resp))
-
-    blog = _sanitize_guardrails(_extract("BLOG_HTML", raw))
-    gbp = _sanitize_guardrails(_extract("GBP_UPDATE", raw))
-    social = _sanitize_guardrails(_extract("SOCIAL_CAPTION", raw))
-    slug = _extract("SLUG", raw).strip().lower()
-    if not slug:
-        cat_part = re.sub(r"[^a-z0-9]+", "-", category.lower()).strip("-")
-        loc_part = re.sub(r"[^a-z0-9]+", "-", location.lower()).strip("-")
-        slug = f"{cat_part}-cost-{loc_part}-pune"
-    slug = re.sub(r"[^a-z0-9-]+", "-", slug).strip("-")
-    slug = re.sub(r"-{2,}", "-", slug)[:80]
-
-    if not blog or not gbp or not social:
-        raise HTTPException(status_code=502, detail="AI response was incomplete. Please retry.")
-
-    # Feature 3: hero image injection
-    featured = (image_urls or [None])[0]
-    hero_alt = f"{category} executed by Shri Sagateshwar India in {location}, Pune"
-    blog = _inject_hero_image(blog, featured, hero_alt)
-
-    # Feature 4: JSON-LD schema
-    description = re.sub(r"<[^>]+>", " ", blog)
-    description = re.sub(r"\s+", " ", description).strip()
-    schema = _build_json_ld(category, location, slug, featured, description)
-    blog = blog + "\n" + schema
-
-    blogger_permalink = f"{BRAND_SITE}/{slug}" if slug else None
-
+    """Kept for internal / non-frontend callers. Frontend uses the split endpoints for ingress-safety."""
+    landmark, challenge = await _resolve_brief(location, landmark_override, challenge)
+    tech, creative = await asyncio.gather(
+        _generate_technical(category, location, landmark, challenge, image_urls),
+        _generate_creative(category, location, landmark, challenge),
+    )
     return GeneratedAssets(
-        blog_html=blog,
-        gbp_update=gbp,
-        social_caption=social,
-        slug=slug,
-        featured_image_url=featured,
-        blogger_permalink=blogger_permalink,
+        blog_html=tech["blog_html"],
+        gbp_update=tech["gbp_update"],
+        social_caption=creative["social_caption"],
+        slug=tech["slug"],
+        featured_image_url=tech["featured_image_url"],
+        blogger_permalink=tech["blogger_permalink"],
+        landing_page=tech["landing_page"],
+        psychology_angles=creative["psychology_angles"],
+        cinematic_render=creative["cinematic_render"],
+        visual_prompts=creative["visual_prompts"],
+        meta_ad=creative["meta_ad"],
+        reels_script=creative["reels_script"],
+        facebook_post=creative["facebook_post"],
+        whatsapp_drip=creative["whatsapp_drip"],
     )
 
 
@@ -579,13 +718,51 @@ async def generate_assets(req: GenerateRequest):
     if req.location not in LOCATIONS:
         raise HTTPException(status_code=400, detail="Invalid location")
     try:
-        assets = await _gemini_generate(category, req.location, req.image_urls)
+        assets = await _gemini_generate(
+            category,
+            req.location,
+            req.image_urls,
+            landmark_override=req.landmark,
+            challenge=req.challenge,
+        )
     except HTTPException:
         raise
     except Exception as e:
         logging.exception("Generation failed")
         raise HTTPException(status_code=502, detail=f"Generation failed: {e}")
     return assets
+
+
+@api_router.post("/generate/technical")
+async def generate_technical(req: GenerateRequest):
+    """Landing Page + Blog Post + GBP — kept under the ingress upstream timeout."""
+    category = _validate_category(req.category)
+    if req.location not in LOCATIONS:
+        raise HTTPException(status_code=400, detail="Invalid location")
+    landmark, challenge = await _resolve_brief(req.location, req.landmark, req.challenge)
+    try:
+        return await _generate_technical(category, req.location, landmark, challenge, req.image_urls)
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.exception("Technical generation failed")
+        raise HTTPException(status_code=502, detail=f"Technical batch failed: {e}")
+
+
+@api_router.post("/generate/creative")
+async def generate_creative(req: GenerateRequest):
+    """Psychology + Cinematic + Visual Prompts + Meta Ad + Reels + Social + FB + WhatsApp — parallel with /technical."""
+    category = _validate_category(req.category)
+    if req.location not in LOCATIONS:
+        raise HTTPException(status_code=400, detail="Invalid location")
+    landmark, challenge = await _resolve_brief(req.location, req.landmark, req.challenge)
+    try:
+        return await _generate_creative(category, req.location, landmark, challenge)
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.exception("Creative generation failed")
+        raise HTTPException(status_code=502, detail=f"Creative batch failed: {e}")
 
 
 # ---- Duplicate check ----

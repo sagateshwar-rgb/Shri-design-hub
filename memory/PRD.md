@@ -37,6 +37,21 @@ Full-stack Marketing Command Dashboard for interior design brand 'Shri Sagateshw
   - URLs persist in MongoDB, survive reloads — one-time paste
   - Verified: POST/GET `/api/settings` roundtrip, Settings UI renders and persists all 3 URLs
 
+## Implemented (2026-02-03) — CMO 11-Asset Pipeline
+- **Backend prompt engine rewritten** for the CMO/Local-SEO-Architect/Behavioural-Psychologist persona:
+  - New brand profile (Ashok Kumar · 7038437427 · Sagateshwar@gmail.com · sagateshwar.in)
+  - 5 Core USPs (Zero-Tolerance Master Joinery · 45-Day Handover · Direct Factory-to-Site Laser Alignment · IS:710 BWP Marine-Grade Cores · Hettich/Hafele)
+  - Extended banned-word list (added "jugaad")
+  - Bilingual output: Professional English for technical assets, Urban Hinglish for conversational
+- **Two split endpoints** (`/api/generate/technical` + `/api/generate/creative`) firing in parallel from the frontend to stay under the 60s ingress upstream timeout — each batch runs one Gemini call independently
+  - Technical batch → Landing Page (H1, meta, LSI, 300-word body, JSON-LD Schema), Blog Post (450-word), GBP Post (+Q&A)
+  - Creative batch → Psychology Angles, Cinematic Render, 4 Whisk/MJ DSLR Prompts, Meta AIDA Ad, Reels Table, IG/LinkedIn Post, Facebook Community Post, WhatsApp Drip
+- **GenerateRequest** extended with `landmark` + `challenge`
+- **GeneratedAssets** extended with `psychology_angles`, `cinematic_render`, `visual_prompts`, `landing_page`, `meta_ad`, `reels_script`, `facebook_post`, `whatsapp_drip`
+- **Dashboard** — new Local Landmark input + Architectural Challenge textarea (both required); pickFromHeatmap auto-suggests the landmark from Settings
+- **GeneratedPreview** rewritten with 11 horizontally-scrollable tabs (Strategy · Cinematic · Visual Prompts · Landing Page · Blog · GBP · Meta Ad · Reels · IG/LinkedIn · Facebook · WhatsApp)
+- Verified end-to-end via UI: all 11 tabs render, generation flows through split endpoints, "11-asset CMO pack ready" toast fires, Blogger/IG/FB action buttons live on their respective tabs
+
 ## Personas
 - **Primary**: Ashok Kumar (owner) — publishes 1 campaign per completed site
 - **Future**: Sales lead — could reuse history for follow-up outreach

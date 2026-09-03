@@ -12,6 +12,13 @@ import {
   DownloadSimple,
   Image as ImageIcon,
   Rocket,
+  Brain,
+  FilmSlate,
+  Camera,
+  Globe,
+  Megaphone,
+  VideoCamera,
+  WhatsappLogo,
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { API } from "@/lib/constants";
@@ -59,6 +66,51 @@ async function downloadImage(url, filename) {
   }
 }
 
+/** Section header with copy button + optional right-side action */
+function SectionHead({ eyebrow, sub, copyText, copyTestid, copyLabel = "Copy", right }) {
+  return (
+    <div className="flex items-center justify-between mb-3 gap-3 flex-wrap">
+      <div>
+        <div className="text-xs uppercase tracking-[0.22em] text-[#D4AF37]">{eyebrow}</div>
+        {sub && <div className="text-xs text-[#7a7a7a] mt-1">{sub}</div>}
+      </div>
+      <div className="flex items-center gap-2 flex-wrap">
+        {right}
+        {copyText != null && (
+          <CopyButton text={copyText} testid={copyTestid} label={copyLabel} />
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Plain-text container (whitespace preserved) */
+function PlainBlock({ text, testid }) {
+  return (
+    <div
+      className="rounded-md border border-[#2A2A2A] bg-[#0f0f0f] p-6 whitespace-pre-wrap leading-relaxed text-[#C7C7C7] text-sm fade-in"
+      data-testid={testid}
+    >
+      {text || <span className="text-[#7a7a7a] italic">Not generated for this run.</span>}
+    </div>
+  );
+}
+
+/** HTML container */
+function HtmlBlock({ html, testid, maxH = "520px" }) {
+  return (
+    <div
+      className={`blog-preview rounded-md border border-[#2A2A2A] bg-[#0f0f0f] p-6 overflow-y-auto fade-in`}
+      style={{ maxHeight: maxH }}
+      data-testid={testid}
+      dangerouslySetInnerHTML={{ __html: html || "<em style='color:#7a7a7a'>Not generated for this run.</em>" }}
+    />
+  );
+}
+
+const TAB_STYLE =
+  "data-[state=active]:bg-[#D4AF37] data-[state=active]:text-[#0A0A0A] text-[#a0a0a0] text-[11px] gap-1.5 px-3 py-2 whitespace-nowrap";
+
 export default function GeneratedPreview({ assets, images = [], category, location }) {
   const [socialLinks, setSocialLinks] = useState({
     blogger_url: "",
@@ -89,37 +141,98 @@ export default function GeneratedPreview({ assets, images = [], category, locati
 
   return (
     <Tabs defaultValue="blog" className="w-full">
-      <TabsList className="bg-[#0f0f0f] border border-[#2A2A2A] p-1 h-auto rounded-md">
-        <TabsTrigger
-          value="blog"
-          data-testid="tab-blog"
-          className="data-[state=active]:bg-[#D4AF37] data-[state=active]:text-[#0A0A0A] text-[#a0a0a0] text-xs gap-1.5 px-4 py-2"
-        >
-          <Code size={14} weight="bold" /> Blogger SEO Post
-        </TabsTrigger>
-        <TabsTrigger
-          value="gbp"
-          data-testid="tab-gbp"
-          className="data-[state=active]:bg-[#D4AF37] data-[state=active]:text-[#0A0A0A] text-[#a0a0a0] text-xs gap-1.5 px-4 py-2"
-        >
-          <Storefront size={14} weight="bold" /> Google Maps Post
-        </TabsTrigger>
-        <TabsTrigger
-          value="social"
-          data-testid="tab-social"
-          className="data-[state=active]:bg-[#D4AF37] data-[state=active]:text-[#0A0A0A] text-[#a0a0a0] text-xs gap-1.5 px-4 py-2"
-        >
-          <InstagramLogo size={14} weight="bold" /> Meta (FB/IG) Post
-        </TabsTrigger>
-      </TabsList>
+      <div className="overflow-x-auto -mx-1 pb-1">
+        <TabsList className="bg-[#0f0f0f] border border-[#2A2A2A] p-1 h-auto rounded-md inline-flex w-max">
+          <TabsTrigger value="strategy" data-testid="tab-strategy" className={TAB_STYLE}>
+            <Brain size={13} weight="bold" /> Strategy
+          </TabsTrigger>
+          <TabsTrigger value="cinematic" data-testid="tab-cinematic" className={TAB_STYLE}>
+            <FilmSlate size={13} weight="bold" /> Cinematic
+          </TabsTrigger>
+          <TabsTrigger value="visual" data-testid="tab-visual" className={TAB_STYLE}>
+            <Camera size={13} weight="bold" /> Visual Prompts
+          </TabsTrigger>
+          <TabsTrigger value="landing" data-testid="tab-landing" className={TAB_STYLE}>
+            <Globe size={13} weight="bold" /> Landing Page
+          </TabsTrigger>
+          <TabsTrigger value="blog" data-testid="tab-blog" className={TAB_STYLE}>
+            <Code size={13} weight="bold" /> Blog Post
+          </TabsTrigger>
+          <TabsTrigger value="gbp" data-testid="tab-gbp" className={TAB_STYLE}>
+            <Storefront size={13} weight="bold" /> GBP Post
+          </TabsTrigger>
+          <TabsTrigger value="ad" data-testid="tab-ad" className={TAB_STYLE}>
+            <Megaphone size={13} weight="bold" /> Meta Ad
+          </TabsTrigger>
+          <TabsTrigger value="reels" data-testid="tab-reels" className={TAB_STYLE}>
+            <VideoCamera size={13} weight="bold" /> Reels
+          </TabsTrigger>
+          <TabsTrigger value="social" data-testid="tab-social" className={TAB_STYLE}>
+            <InstagramLogo size={13} weight="bold" /> IG / LinkedIn
+          </TabsTrigger>
+          <TabsTrigger value="fb" data-testid="tab-fb" className={TAB_STYLE}>
+            <FacebookLogo size={13} weight="bold" /> Facebook
+          </TabsTrigger>
+          <TabsTrigger value="whatsapp" data-testid="tab-whatsapp" className={TAB_STYLE}>
+            <WhatsappLogo size={13} weight="bold" /> WhatsApp
+          </TabsTrigger>
+        </TabsList>
+      </div>
 
+      {/* 1. Strategy — Psychology Angles */}
+      <TabsContent value="strategy" className="mt-5">
+        <SectionHead
+          eyebrow="Psychology Archetype Mapping"
+          sub="3 distinct buyer angles — pick one, remix or A/B test"
+          copyText={assets.psychology_angles}
+          copyTestid="copy-psychology"
+        />
+        <PlainBlock text={assets.psychology_angles} testid="preview-psychology" />
+      </TabsContent>
+
+      {/* 2. Cinematic Render */}
+      <TabsContent value="cinematic" className="mt-5">
+        <SectionHead
+          eyebrow="Cinematic Visual Render · 16:9"
+          sub="4-line room walkthrough — hand to your videographer or Sora"
+          copyText={assets.cinematic_render}
+          copyTestid="copy-cinematic"
+        />
+        <PlainBlock text={assets.cinematic_render} testid="preview-cinematic" />
+      </TabsContent>
+
+      {/* 3. Visual Prompts */}
+      <TabsContent value="visual" className="mt-5">
+        <SectionHead
+          eyebrow="Whisk / Midjourney DSLR Prompts"
+          sub="Sony A7IV parameters baked in — paste directly into Whisk Lab or Midjourney"
+          copyText={assets.visual_prompts}
+          copyTestid="copy-visual"
+        />
+        <PlainBlock text={assets.visual_prompts} testid="preview-visual" />
+      </TabsContent>
+
+      {/* 4. Landing Page */}
+      <TabsContent value="landing" className="mt-5">
+        <SectionHead
+          eyebrow="Static SEO Landing Page"
+          sub="Slug · H1 · Meta · 5 LSI · 300-word body · JSON-LD Schema"
+          copyText={assets.landing_page}
+          copyTestid="copy-landing"
+          copyLabel="Copy HTML"
+        />
+        <HtmlBlock html={assets.landing_page} testid="preview-landing" />
+      </TabsContent>
+
+      {/* 5. Blog Post — anchor for Blogger publish */}
       <TabsContent value="blog" className="mt-5">
-        <div className="flex items-center justify-between mb-3 gap-3 flex-wrap">
-          <div>
-            <div className="text-xs uppercase tracking-[0.22em] text-[#D4AF37]">SEO Blog Post</div>
-            <div className="text-xs text-[#7a7a7a] mt-1">Rendered HTML preview · ready for Blogger</div>
-          </div>
-          <div className="flex items-center gap-2">
+        <SectionHead
+          eyebrow="Technical SEO Blog Post"
+          sub="450-word deep-dive · material physics · PUR banding · Hettich/Hafele"
+          copyText={assets.blog_html}
+          copyTestid="copy-blog"
+          copyLabel="Copy HTML"
+          right={
             <Button
               size="sm"
               onClick={() =>
@@ -131,9 +244,8 @@ export default function GeneratedPreview({ assets, images = [], category, locati
               <Rocket size={14} weight="fill" />
               <span className="ml-1.5 text-xs">Open Blogger to Publish</span>
             </Button>
-            <CopyButton text={assets.blog_html} testid="copy-blog" label="Copy HTML" />
-          </div>
-        </div>
+          }
+        />
 
         {assets.slug && (
           <div
@@ -150,32 +262,19 @@ export default function GeneratedPreview({ assets, images = [], category, locati
           </div>
         )}
 
-        <div
-          className="blog-preview rounded-md border border-[#2A2A2A] bg-[#0f0f0f] p-6 max-h-[520px] overflow-y-auto fade-in"
-          data-testid="preview-blog"
-          dangerouslySetInnerHTML={{ __html: assets.blog_html }}
-        />
+        <HtmlBlock html={assets.blog_html} testid="preview-blog" />
       </TabsContent>
 
+      {/* 6. GBP Post */}
       <TabsContent value="gbp" className="mt-5">
-        <div className="flex items-center justify-between mb-3">
-          <div>
-            <div className="text-xs uppercase tracking-[0.22em] text-[#D4AF37]">
-              Google Maps · Business Profile Update
-            </div>
-            <div className="text-xs text-[#7a7a7a] mt-1">
-              Local Pune SEO · nearby landmarks · direct-line CTA
-            </div>
-          </div>
-          <CopyButton text={assets.gbp_update} testid="copy-gbp" label="Copy Post Text" />
-        </div>
-
-        <div
-          className="rounded-md border border-[#2A2A2A] bg-[#0f0f0f] p-6 leading-relaxed text-[#C7C7C7] fade-in"
-          data-testid="preview-gbp"
-        >
-          {assets.gbp_update}
-        </div>
+        <SectionHead
+          eyebrow="Google Business Profile Update"
+          sub="90-word local post + 1 Q&A pair"
+          copyText={assets.gbp_update}
+          copyTestid="copy-gbp"
+          copyLabel="Copy Post Text"
+        />
+        <PlainBlock text={assets.gbp_update} testid="preview-gbp" />
 
         {/* Image preview grid for GBP */}
         <div className="mt-5">
@@ -230,24 +329,66 @@ export default function GeneratedPreview({ assets, images = [], category, locati
         </div>
       </TabsContent>
 
+      {/* 7. Meta Ad */}
+      <TabsContent value="ad" className="mt-5">
+        <SectionHead
+          eyebrow="Performance Meta Ad · AIDA · Hinglish"
+          sub="Headline · Attention · Interest · Desire · Action · CTA Button"
+          copyText={assets.meta_ad}
+          copyTestid="copy-meta-ad"
+          copyLabel="Copy Ad Copy"
+        />
+        <PlainBlock text={assets.meta_ad} testid="preview-meta-ad" />
+      </TabsContent>
+
+      {/* 8. Reels Script */}
+      <TabsContent value="reels" className="mt-5">
+        <SectionHead
+          eyebrow="High-Retention Reels Script"
+          sub="Table · Timestamp · Visual · Kinetic Typography · Hinglish VO"
+          copyText={assets.reels_script}
+          copyTestid="copy-reels"
+          copyLabel="Copy Script"
+        />
+        <HtmlBlock html={assets.reels_script} testid="preview-reels" maxH="600px" />
+      </TabsContent>
+
+      {/* 9. IG / LinkedIn */}
       <TabsContent value="social" className="mt-5">
-        <div className="flex items-center justify-between mb-3 gap-3 flex-wrap">
-          <div>
-            <div className="text-xs uppercase tracking-[0.22em] text-[#D4AF37]">Instagram · Facebook</div>
-            <div className="text-xs text-[#7a7a7a] mt-1">Caption + 15 localized Pune hashtags</div>
-          </div>
-          <div className="flex items-center gap-2 flex-wrap">
-            <Button
-              size="sm"
-              onClick={() =>
-                openLink(socialLinks.instagram_url, "https://www.instagram.com/", "Instagram")
-              }
-              data-testid="open-instagram-btn"
-              className="bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white font-semibold h-9 px-3 hover:opacity-90"
-            >
-              <InstagramLogo size={14} weight="fill" />
-              <span className="ml-1.5 text-xs">Open Instagram</span>
-            </Button>
+        <SectionHead
+          eyebrow="Instagram · LinkedIn Post"
+          sub="Hinglish caption + technical bullets + 25 segmented hashtags"
+          copyText={assets.social_caption}
+          copyTestid="copy-social"
+          copyLabel="Copy Caption & Hashtags"
+          right={
+            <>
+              <Button
+                size="sm"
+                onClick={() =>
+                  openLink(socialLinks.instagram_url, "https://www.instagram.com/", "Instagram")
+                }
+                data-testid="open-instagram-btn"
+                className="bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white font-semibold h-9 px-3 hover:opacity-90"
+              >
+                <InstagramLogo size={14} weight="fill" />
+                <span className="ml-1.5 text-xs">Open Instagram</span>
+              </Button>
+            </>
+          }
+        />
+        <PlainBlock text={assets.social_caption} testid="preview-social" />
+      </TabsContent>
+
+      {/* 10. Facebook Community */}
+      <TabsContent value="fb" className="mt-5">
+        <SectionHead
+          eyebrow="Facebook Community Post"
+          sub="Discussion hook for new-flat handovers + search tags"
+          copyText={assets.facebook_post}
+          copyTestid="copy-fb-post"
+          copyLabel="Copy FB Post"
+          right={
             <Button
               size="sm"
               onClick={() =>
@@ -259,19 +400,21 @@ export default function GeneratedPreview({ assets, images = [], category, locati
               <FacebookLogo size={14} weight="fill" />
               <span className="ml-1.5 text-xs">Open Facebook Page</span>
             </Button>
-            <CopyButton
-              text={assets.social_caption}
-              testid="copy-social"
-              label="Copy Caption & Hashtags"
-            />
-          </div>
-        </div>
-        <div
-          className="rounded-md border border-[#2A2A2A] bg-[#0f0f0f] p-6 whitespace-pre-wrap leading-relaxed text-[#C7C7C7] fade-in"
-          data-testid="preview-social"
-        >
-          {assets.social_caption}
-        </div>
+          }
+        />
+        <PlainBlock text={assets.facebook_post} testid="preview-fb-post" />
+      </TabsContent>
+
+      {/* 11. WhatsApp Drip */}
+      <TabsContent value="whatsapp" className="mt-5">
+        <SectionHead
+          eyebrow="WhatsApp Drip Campaign"
+          sub="Day 1 Awareness · Day 3 Closing Urgency · direct-call CTA"
+          copyText={assets.whatsapp_drip}
+          copyTestid="copy-whatsapp"
+          copyLabel="Copy Drip"
+        />
+        <PlainBlock text={assets.whatsapp_drip} testid="preview-whatsapp" />
       </TabsContent>
     </Tabs>
   );
