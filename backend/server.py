@@ -1,6 +1,8 @@
 import os
 import re
+import io
 import uuid
+import zipfile
 import secrets
 import logging
 import asyncio
@@ -10,7 +12,7 @@ from typing import List, Optional, Dict
 
 import requests
 from fastapi import FastAPI, APIRouter, HTTPException, UploadFile, File, Response
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -148,6 +150,7 @@ LOCATION_LANDMARKS = {
 BRAND_TEL = "+917038437427"
 BRAND_TEL_DISPLAY = "+91 70384 37427"
 BRAND_SITE = "https://sagateshwar.in"
+EXTENSION_DIR = Path(__file__).resolve().parent.parent / "blogger-autofill-extension"
 BRAND_LEGAL_NAME = "Shri Sagateshwar India"
 BRAND_ADDRESS_LOCALITY = "Pune"
 BRAND_REGION = "Maharashtra"
@@ -225,6 +228,7 @@ class Settings(BaseModel):
     blogger_url: Optional[str] = None
     instagram_url: Optional[str] = None
     facebook_url: Optional[str] = None
+    blogger_last_post_url: Optional[str] = None
 
 
 class LeadCreate(BaseModel):
@@ -356,6 +360,24 @@ async def download_image(file_id: str):
         raise HTTPException(status_code=404, detail="File not found")
     data, ct = get_object(rec["storage_path"])
     return Response(content=data, media_type=rec.get("content_type", ct))
+
+
+@api_router.get("/blogger-extension.zip")
+async def download_blogger_extension():
+    """Package the Blogger Autofill Chrome extension on the fly and stream it as a zip."""
+    if not EXTENSION_DIR.exists():
+        raise HTTPException(status_code=404, detail="Extension source not found")
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        for path in EXTENSION_DIR.rglob("*"):
+            if path.is_file():
+                zf.write(path, arcname=path.relative_to(EXTENSION_DIR))
+    buf.seek(0)
+    return StreamingResponse(
+        buf,
+        media_type="application/zip",
+        headers={"Content-Disposition": 'attachment; filename="blogger-autofill-extension.zip"'},
+    )
 
 
 # ---- AI Generation ----

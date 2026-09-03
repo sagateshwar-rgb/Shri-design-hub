@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "Sagateshwar Blogger Autofill",
+  "version": "1.0.0",
+  "description": "One-click Blogger autofill for Shri Sagateshwar India — paints Title, Search Description, Labels and JSON-LD Schema straight into the Blogger editor.",
+  "action": {
+    "default_title": "Sagateshwar Blogger Autofill",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icon16.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "permissions": ["clipboardRead", "storage"],
+  "host_permissions": [
+    "https://www.blogger.com/*",
+    "https://blogger.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.blogger.com/blog/post/edit/*",
+        "https://www.blogger.com/blog/posts/*",
+        "https://www.blogger.com/u/*/blog/post/edit/*",
+        "https://www.blogger.com/u/*/blog/posts/*"
+      ],
+      "js": ["content.js"],
+      "css": ["content.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}

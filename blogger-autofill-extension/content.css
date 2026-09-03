@@ -1,0 +1,250 @@
+/* Sagateshwar Blogger Autofill — content styles */
+#sagateshwar-launcher {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 2147483646;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px 12px 12px;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #D4AF37 0%, #F0C84B 100%);
+  color: #0A0A0A;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  box-shadow: 0 12px 32px rgba(212, 175, 55, 0.35), 0 4px 12px rgba(0, 0, 0, 0.45);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+#sagateshwar-launcher:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 36px rgba(212, 175, 55, 0.5), 0 6px 16px rgba(0, 0, 0, 0.55);
+}
+#sagateshwar-launcher .s-launcher-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: #0A0A0A;
+  color: #D4AF37;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+#sagateshwar-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  background: rgba(10, 10, 10, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: #F5F5F5;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 40px 20px;
+  overflow-y: auto;
+}
+#sagateshwar-overlay .s-overlay-panel {
+  width: min(720px, 100%);
+  background: #0F0F0F;
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  border-radius: 14px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.7);
+  overflow: hidden;
+}
+#sagateshwar-overlay .s-overlay-head {
+  padding: 18px 22px;
+  border-bottom: 1px solid #222;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(180deg, #141414 0%, #0F0F0F 100%);
+}
+#sagateshwar-overlay .s-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#sagateshwar-overlay .s-crest {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #D4AF37 0%, #F0C84B 100%);
+  color: #0A0A0A;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 18px;
+  font-weight: 700;
+}
+#sagateshwar-overlay .s-eyebrow {
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #D4AF37;
+  font-weight: 600;
+}
+#sagateshwar-overlay .s-headline {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 20px;
+  font-weight: 600;
+  color: #F5F5F5;
+  margin-top: 2px;
+}
+#sagateshwar-overlay .s-close {
+  background: transparent;
+  border: 1px solid #2A2A2A;
+  color: #A0A0A0;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+#sagateshwar-overlay .s-close:hover {
+  background: #141414;
+  color: #F5F5F5;
+}
+#sagateshwar-overlay .s-overlay-body {
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+#sagateshwar-overlay .s-alert {
+  padding: 12px 14px;
+  border: 1px solid #4a3a10;
+  border-radius: 8px;
+  background: #1a1508;
+  color: #e8c76a;
+  font-size: 13px;
+  line-height: 1.5;
+}
+#sagateshwar-overlay .s-help {
+  padding: 12px 14px;
+  border: 1px solid #2A2A2A;
+  border-radius: 8px;
+  background: #141414;
+}
+#sagateshwar-overlay .s-help-title {
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #D4AF37;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+#sagateshwar-overlay .s-help ol {
+  margin: 0;
+  padding-left: 20px;
+  color: #C7C7C7;
+  font-size: 13px;
+  line-height: 1.7;
+}
+#sagateshwar-overlay .s-field {
+  border: 1px solid #2A2A2A;
+  border-radius: 10px;
+  padding: 14px 16px;
+  background: #141414;
+}
+#sagateshwar-overlay .s-field-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+#sagateshwar-overlay .s-field-label {
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #D4AF37;
+  font-weight: 600;
+}
+#sagateshwar-overlay .s-field-note {
+  font-size: 11px;
+  color: #7A7A7A;
+  margin-top: 3px;
+}
+#sagateshwar-overlay .s-copy {
+  background: transparent;
+  border: 1px solid #2A2A2A;
+  color: #F5F5F5;
+  padding: 6px 12px;
+  font-size: 11px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+#sagateshwar-overlay .s-copy:hover {
+  border-color: #D4AF37;
+  color: #D4AF37;
+  background: rgba(212, 175, 55, 0.06);
+}
+#sagateshwar-overlay .s-copy.s-copied {
+  background: #D4AF37;
+  color: #0A0A0A;
+  border-color: #D4AF37;
+}
+#sagateshwar-overlay .s-field-value {
+  color: #C7C7C7;
+  font-size: 13px;
+  line-height: 1.6;
+  background: #0A0A0A;
+  border: 1px solid #222;
+  border-radius: 6px;
+  padding: 10px 12px;
+  word-break: break-word;
+  max-height: 180px;
+  overflow-y: auto;
+}
+#sagateshwar-overlay .s-field-value.s-mono {
+  font-family: "SF Mono", Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  color: #9AB39A;
+  white-space: pre-wrap;
+}
+#sagateshwar-overlay .s-field-value.s-pre {
+  white-space: pre-wrap;
+  font-size: 12.5px;
+}
+#sagateshwar-overlay .s-empty {
+  font-style: italic;
+  color: #5a5a5a;
+}
+#sagateshwar-overlay .s-status {
+  margin-top: 8px;
+  font-size: 11px;
+  color: #7A7A7A;
+}
+#sagateshwar-overlay .s-status.s-ok {
+  color: #8ac686;
+}
+#sagateshwar-overlay .s-status.s-warn {
+  color: #e8c76a;
+}
+#sagateshwar-overlay .s-overlay-foot {
+  padding: 14px 22px;
+  border-top: 1px solid #222;
+  background: #0A0A0A;
+}
+#sagateshwar-overlay .s-foot-hint {
+  font-size: 11px;
+  color: #7A7A7A;
+}

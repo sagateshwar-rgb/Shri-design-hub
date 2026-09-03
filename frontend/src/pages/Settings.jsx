@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Key, ShieldCheck, Sparkle, Info, MapPin, ArrowCounterClockwise, Storefront, LinkSimple, InstagramLogo, FacebookLogo, Article } from "@phosphor-icons/react";
+import { Key, ShieldCheck, Sparkle, Info, MapPin, ArrowCounterClockwise, Storefront, LinkSimple, InstagramLogo, FacebookLogo, Article, PuzzlePiece, DownloadSimple } from "@phosphor-icons/react";
 import { API, BRAND, LOCATIONS } from "@/lib/constants";
 
 export default function Settings() {
@@ -314,6 +314,89 @@ export default function Settings() {
           >
             {savingSocial ? "Saving…" : "Save Social Links"}
           </Button>
+        </div>
+      </Card>
+
+      {/* Blogger Autofill Chrome extension */}
+      <Card
+        className="bg-[#0f0f0f] border-[#D4AF37]/50 p-8 mb-6"
+        data-testid="blogger-extension-card"
+      >
+        <div className="flex items-start justify-between gap-4 flex-wrap mb-2">
+          <div>
+            <div className="flex items-center gap-2 mb-2">
+              <PuzzlePiece size={18} weight="fill" className="text-[#D4AF37]" />
+              <div className="text-sm font-medium text-[#F5F5F5]">
+                Blogger Autofill · Chrome Companion
+              </div>
+            </div>
+            <p className="text-xs text-[#7a7a7a] max-w-2xl">
+              One-click Blogger paste. On the Blog Post tab click{" "}
+              <span className="text-[#D4AF37] font-medium">Copy for Extension</span>, then open
+              Blogger — the extension paints the Title and offers a copy-assist panel for Search
+              Description, Labels, Slug, Schema and Image SEO.
+            </p>
+          </div>
+          <Button
+            asChild
+            data-testid="download-extension-button"
+            className="bg-[#D4AF37] text-[#0A0A0A] hover:bg-[#F0C84B] font-semibold h-11 px-5 whitespace-nowrap"
+          >
+            <a
+              href={`${API}/blogger-extension.zip`}
+              download="blogger-autofill-extension.zip"
+            >
+              <DownloadSimple size={16} weight="bold" className="mr-2" />
+              Download Extension
+            </a>
+          </Button>
+        </div>
+
+        <div
+          className="mt-6 grid gap-3 sm:grid-cols-3"
+          data-testid="extension-install-steps"
+        >
+          {[
+            {
+              n: "01",
+              t: "Unzip",
+              d: "Unzip the downloaded blogger-autofill-extension.zip anywhere on your machine.",
+            },
+            {
+              n: "02",
+              t: "Load Unpacked",
+              d: (
+                <>
+                  Open <code className="text-[#D4AF37] bg-[#0A0A0A] border border-[#2A2A2A] rounded px-1.5 py-0.5">chrome://extensions</code>{" "}
+                  → toggle <b>Developer mode</b> → click <b>Load unpacked</b> → pick the unzipped folder.
+                </>
+              ),
+            },
+            {
+              n: "03",
+              t: "Autofill",
+              d: (
+                <>
+                  Open Blogger post editor → click the gold <b>Sagateshwar Autofill</b> button at bottom-right.
+                </>
+              ),
+            },
+          ].map((step) => (
+            <div
+              key={step.n}
+              className="rounded-md border border-[#2A2A2A] bg-[#141414] p-4"
+              data-testid={`ext-step-${step.n}`}
+            >
+              <div className="text-[10px] uppercase tracking-[0.22em] text-[#D4AF37] mb-2">
+                {step.n} · {step.t}
+              </div>
+              <div className="text-xs text-[#C7C7C7] leading-relaxed">{step.d}</div>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-4 text-[10px] text-[#7a7a7a]">
+          Local-only · nothing is sent anywhere · runs only on <code>blogger.com</code>.
         </div>
       </Card>
 

@@ -19,6 +19,7 @@ import {
   Megaphone,
   VideoCamera,
   WhatsappLogo,
+  PuzzlePiece,
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { API } from "@/lib/constants";
@@ -163,6 +164,8 @@ export default function GeneratedPreview({ assets, images = [], category, locati
     instagram_url: "",
     facebook_url: "",
   });
+  const [bloggerPostUrl, setBloggerPostUrl] = useState("");
+  const [savingUrl, setSavingUrl] = useState(false);
 
   useEffect(() => {
     axios
@@ -173,9 +176,32 @@ export default function GeneratedPreview({ assets, images = [], category, locati
           instagram_url: data.instagram_url || "",
           facebook_url: data.facebook_url || "",
         });
+        setBloggerPostUrl(data.blogger_last_post_url || "");
       })
       .catch(() => {});
   }, []);
+
+  const persistPostUrl = async (url) => {
+    setSavingUrl(true);
+    try {
+      const { data: current } = await axios.get(`${API}/settings`);
+      await axios.post(`${API}/settings`, {
+        ...current,
+        blogger_last_post_url: url || null,
+      });
+    } catch {
+      /* soft-fail — the swap still works in-memory */
+    } finally {
+      setSavingUrl(false);
+    }
+  };
+
+  // Live-substitute the [Paste your Blogger Post URL] placeholder in the GBP text
+  const gbpRendered = (() => {
+    const raw = assets.gbp_update || "";
+    if (!bloggerPostUrl.trim()) return raw;
+    return raw.replace(/\[Paste your Blogger Post URL\]/gi, bloggerPostUrl.trim());
+  })();
 
   const openLink = (url, fallback, label) => {
     const target = (url || "").trim() || fallback;
@@ -183,6 +209,35 @@ export default function GeneratedPreview({ assets, images = [], category, locati
       toast.info(`Tip: Save your ${label} URL in Settings for one-tap publishing`);
     }
     window.open(target, "_blank", "noopener,noreferrer");
+  };
+
+  const copyForExtension = async () => {
+    const payload = {
+      __sagateshwar_v1__: true,
+      title: assets.blog_title || "",
+      search_description: assets.blog_search_description || "",
+      labels: assets.blog_labels || "",
+      slug: assets.slug || "",
+      schema_html: (assets.blog_schema || "")
+        .replace(/^<pre[^>]*>/i, "")
+        .replace(/<\/pre>$/i, "")
+        .replace(/&lt;/g, "<")
+        .replace(/&gt;/g, ">")
+        .replace(/&amp;/g, "&")
+        .trim(),
+      image_seo: (assets.blog_image_seo || "")
+        .replace(/<\/li>/gi, "\n")
+        .replace(/<[^>]+>/g, "")
+        .replace(/\n{2,}/g, "\n")
+        .trim(),
+      generated_at: new Date().toISOString(),
+    };
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(payload, null, 2));
+      toast.success("Metadata copied — open Blogger and click the Sagateshwar Autofill button");
+    } catch {
+      toast.error("Copy failed");
+    }
   };
 
   return (
@@ -279,17 +334,29 @@ export default function GeneratedPreview({ assets, images = [], category, locati
           copyTestid="copy-blog"
           copyLabel="Copy HTML"
           right={
-            <Button
-              size="sm"
-              onClick={() =>
-                openLink(socialLinks.blogger_url, "https://www.blogger.com/", "Blogger")
-              }
-              data-testid="open-blogger-btn"
-              className="bg-[#D4AF37] text-[#0A0A0A] hover:bg-[#F0C84B] font-semibold h-9 px-3"
-            >
-              <Rocket size={14} weight="fill" />
-              <span className="ml-1.5 text-xs">Open Blogger to Publish</span>
-            </Button>
+            <>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={copyForExtension}
+                data-testid="copy-for-extension-btn"
+                className="border-[#D4AF37]/60 text-[#D4AF37] hover:bg-[#D4AF37]/10 hover:text-[#F0C84B] font-semibold h-9 px-3"
+              >
+                <PuzzlePiece size={14} weight="fill" />
+                <span className="ml-1.5 text-xs">Copy for Extension</span>
+              </Button>
+              <Button
+                size="sm"
+                onClick={() =>
+                  openLink(socialLinks.blogger_url, "https://www.blogger.com/", "Blogger")
+                }
+                data-testid="open-blogger-btn"
+                className="bg-[#D4AF37] text-[#0A0A0A] hover:bg-[#F0C84B] font-semibold h-9 px-3"
+              >
+                <Rocket size={14} weight="fill" />
+                <span className="ml-1.5 text-xs">Open Blogger to Publish</span>
+              </Button>
+            </>
           }
         />
 
@@ -438,12 +505,63 @@ export default function GeneratedPreview({ assets, images = [], category, locati
       <TabsContent value="gbp" className="mt-5">
         <SectionHead
           eyebrow="Google Business Profile Update"
-          sub="90-word local post + 1 Q&A pair"
-          copyText={assets.gbp_update}
+          sub="90-word local post + 1 Q&A pair + Blogger syndication CTA"
+          copyText={gbpRendered}
           copyTestid="copy-gbp"
           copyLabel="Copy Post Text"
         />
-        <PlainBlock text={assets.gbp_update} testid="preview-gbp" />
+
+        {/* Live Blogger URL input — swaps [Paste your Blogger Post URL] on the fly */}
+        <div
+          className="mb-4 rounded-md border border-[#D4AF37]/40 bg-[#0f0f0f] p-4"
+          data-testid="blogger-url-swap-box"
+        >
+          <div className="flex items-center gap-2 mb-2">
+            <Rocket size={12} weight="fill" className="text-[#D4AF37]" />
+            <span className="text-[10px] uppercase tracking-[0.22em] text-[#D4AF37] font-semibold">
+              Live Blogger URL · Auto-Swaps Placeholder
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <input
+              type="url"
+              value={bloggerPostUrl}
+              onChange={(e) => setBloggerPostUrl(e.target.value)}
+              onBlur={() => persistPostUrl(bloggerPostUrl.trim())}
+              placeholder="Paste the published Blogger post URL here — e.g., https://sagateshwar.blogspot.com/2026/02/best-parallel-modular-kitchen-ravet-pune.html"
+              data-testid="input-blogger-post-url"
+              className="flex-1 bg-[#141414] border border-[#2A2A2A] rounded-md px-3 py-2 text-sm text-[#F5F5F5] placeholder:text-[#5a5a5a] focus:outline-none focus:border-[#D4AF37] focus:ring-1 focus:ring-[#D4AF37]"
+            />
+            {bloggerPostUrl && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setBloggerPostUrl("");
+                  persistPostUrl("");
+                }}
+                data-testid="clear-blogger-post-url"
+                className="border-[#2A2A2A] text-[#a0a0a0] hover:bg-[#141414] hover:text-[#F5F5F5]"
+              >
+                Clear
+              </Button>
+            )}
+          </div>
+          <div className="mt-2 text-[10px] text-[#7a7a7a]" data-testid="blogger-url-swap-status">
+            {bloggerPostUrl.trim() ? (
+              <span className="text-[#8ac686]">
+                ✓ Placeholder swapped · Copy Post Text will now include your live URL
+                {savingUrl && " · saving…"}
+              </span>
+            ) : (
+              <span>
+                After publishing on Blogger, paste the live URL — every GBP copy from now on carries it.
+              </span>
+            )}
+          </div>
+        </div>
+
+        <PlainBlock text={gbpRendered} testid="preview-gbp" />
 
         {/* Image preview grid for GBP */}
         <div className="mt-5">

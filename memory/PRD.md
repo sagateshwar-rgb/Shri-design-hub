@@ -69,6 +69,16 @@ Full-stack Marketing Command Dashboard for interior design brand 'Shri Sagateshw
 - **GBP-Blogger Syndication**: Backend appends `Read the complete technical guide here: [Paste your Blogger Post URL]` to every GBP post if missing
 - Verified with real Gemini call to Ravet parallel kitchen: slug `best-parallel-modular-kitchen-ravet-pune`, 4 image SEO recs, valid schema, 3 sagateshwar.in anchors in body, GBP syndication CTA appended
 
+## Implemented (2026-02-03 — Chrome Extension + Live URL Swap)
+- **Blogger Autofill Chrome extension** (Manifest V3) shipped as a downloadable ZIP from Settings:
+  - `/app/blogger-autofill-extension/` folder: manifest.json, content.js (best-effort Title auto-paint + copy-assist overlay for Search Description, Labels, Slug, JSON-LD Schema, Image SEO), content.css (luxury gold overlay UI matching brand), popup.html with 3-step install guide, icon16/48/128.png (gold "S" crest generated via PIL), README.md
+  - Backend endpoint `GET /api/blogger-extension.zip` packages the folder on the fly (StreamingResponse, ZIP_DEFLATED)
+  - Extension runs only on `blogger.com` post-edit pages; reads clipboard on click; magic marker `__sagateshwar_v1__` prevents spurious triggers
+  - Verified: manifest valid MV3, content.js syntax clean, all 8 files intact, ZIP served with `application/zip` content type
+- **Blog Post tab** — new "Copy for Extension" button (gold outline) that packages Title/Search Description/Labels/Slug/JSON-LD Schema/Image SEO into a single JSON blob for clipboard hand-off. Verified end-to-end: clipboard payload contains all fields with the magic marker
+- **Settings page** — new "Blogger Autofill · Chrome Companion" card with Download button and 3-step Load Unpacked guide
+- **GBP tab — Live Blogger URL swap**: `blogger_last_post_url` added to the `Settings` model. GBP tab renders an inline URL input; typing live-swaps every `[Paste your Blogger Post URL]` placeholder in the rendered GBP text; blur persists to Settings so the URL is reused across reloads. Copy Post Text button always copies the substituted version. Verified: placeholder swap works, "✓ Placeholder swapped" status shows, URL persists to Mongo
+
 ## Personas
 - **Primary**: Ashok Kumar (owner) — publishes 1 campaign per completed site
 - **Future**: Sales lead — could reuse history for follow-up outreach
