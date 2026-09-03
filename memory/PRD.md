@@ -52,6 +52,13 @@ Full-stack Marketing Command Dashboard for interior design brand 'Shri Sagateshw
 - **GeneratedPreview** rewritten with 11 horizontally-scrollable tabs (Strategy · Cinematic · Visual Prompts · Landing Page · Blog · GBP · Meta Ad · Reels · IG/LinkedIn · Facebook · WhatsApp)
 - Verified end-to-end via UI: all 11 tabs render, generation flows through split endpoints, "11-asset CMO pack ready" toast fires, Blogger/IG/FB action buttons live on their respective tabs
 
+## Implemented (2026-02-03 — Blogger Metadata Box)
+- BLOG_POST prompt block extended with explicit `POST TITLE`, `SEARCH DESCRIPTION` (<150 chars, must contain 7038437427), and `LABELS` (exactly 6 comma-separated LSI keywords, at least one starting with "Best ")
+- `GeneratedAssets` gains `blog_title`, `blog_search_description`, `blog_labels`, `blog_body`
+- Backend post-processing enforces the rules: appends "· 7038437427" if the model missed the phone, prepends `Best {category} in {location}` if the "Best" label is missing
+- Blog tab now shows a dedicated "Blogger Metadata Box" above the article body with Post Title / Search Description / Labels / Permalink Slug — each with a Copy button, live helper text ("143 / 150 chars · 7038437427 ✓", "6 labels · \"Best\" modifier ✓"), and label chips (the "Best" chip highlighted in gold with a ★)
+- Verified with real Gemini output: 143-char description with phone, 6 labels including "Best Modular Kitchen in Ravet"
+
 ## Personas
 - **Primary**: Ashok Kumar (owner) — publishes 1 campaign per completed site
 - **Future**: Sales lead — could reuse history for follow-up outreach

@@ -84,6 +84,52 @@ function SectionHead({ eyebrow, sub, copyText, copyTestid, copyLabel = "Copy", r
   );
 }
 
+/** Single-line labelled metadata field with copy + optional helper + optional chips */
+function MetaField({ label, value, placeholder, copyTestid, testid, helper, mono, chips }) {
+  const hasValue = Boolean(value);
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-1.5">
+        <div className="text-[10px] uppercase tracking-[0.22em] text-[#a0a0a0]">{label}</div>
+        <CopyButton text={value || ""} testid={copyTestid} />
+      </div>
+      <div
+        className={`rounded border border-[#2A2A2A] bg-[#141414] px-3 py-2 text-sm ${
+          hasValue ? "text-[#F5F5F5]" : "text-[#5a5a5a] italic"
+        } ${mono ? "font-mono text-xs" : ""} break-words`}
+        data-testid={testid}
+      >
+        {hasValue ? value : placeholder || "—"}
+      </div>
+      {chips && chips.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-1.5" data-testid={`${testid}-chips`}>
+          {chips.map((c, i) => {
+            const isBest = c.toLowerCase().startsWith("best ");
+            return (
+              <span
+                key={i}
+                className={`text-[10px] px-2 py-0.5 rounded-full border ${
+                  isBest
+                    ? "border-[#D4AF37] bg-[#D4AF37]/10 text-[#F0C84B]"
+                    : "border-[#2A2A2A] bg-[#0f0f0f] text-[#a0a0a0]"
+                }`}
+              >
+                {isBest && <span className="mr-1 text-[9px]">★</span>}
+                {c}
+              </span>
+            );
+          })}
+        </div>
+      )}
+      {helper && (
+        <div className="mt-1.5 text-[10px] text-[#7a7a7a]" data-testid={`${testid}-helper`}>
+          {helper}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Plain-text container (whitespace preserved) */
 function PlainBlock({ text, testid }) {
   return (
@@ -229,7 +275,7 @@ export default function GeneratedPreview({ assets, images = [], category, locati
         <SectionHead
           eyebrow="Technical SEO Blog Post"
           sub="450-word deep-dive · material physics · PUR banding · Hettich/Hafele"
-          copyText={assets.blog_html}
+          copyText={assets.blog_body || assets.blog_html}
           copyTestid="copy-blog"
           copyLabel="Copy HTML"
           right={
@@ -247,22 +293,90 @@ export default function GeneratedPreview({ assets, images = [], category, locati
           }
         />
 
-        {assets.slug && (
-          <div
-            className="mb-4 rounded-md border border-[#2A2A2A] bg-[#0f0f0f] p-3 flex items-center gap-3"
-            data-testid="blog-slug-box"
-          >
-            <div className="text-[10px] uppercase tracking-[0.22em] text-[#D4AF37] shrink-0">
-              Permalink&nbsp;/
-            </div>
-            <code className="flex-1 text-xs text-[#F5F5F5] truncate font-mono" data-testid="blog-slug-value">
-              {assets.slug}
-            </code>
-            <CopyButton text={assets.slug} testid="copy-slug" />
+        {/* Blogger Metadata Box — Post Title · Search Description · Labels */}
+        <div
+          className="mb-4 rounded-md border border-[#D4AF37]/50 bg-[#0f0f0f] overflow-hidden"
+          data-testid="blogger-metadata-box"
+        >
+          <div className="px-4 py-2.5 bg-[#141414] border-b border-[#2A2A2A] flex items-center gap-2">
+            <Rocket size={12} weight="fill" className="text-[#D4AF37]" />
+            <span className="text-[10px] uppercase tracking-[0.22em] text-[#D4AF37] font-semibold">
+              Blogger Metadata · paste into the post editor
+            </span>
           </div>
-        )}
 
-        <HtmlBlock html={assets.blog_html} testid="preview-blog" />
+          <div className="p-4 space-y-4">
+            {/* Post Title */}
+            <MetaField
+              label="Post Title"
+              value={assets.blog_title || ""}
+              placeholder="AI did not return a title — retry or fill manually"
+              copyTestid="copy-blog-title"
+              testid="blog-title-value"
+            />
+
+            {/* Search Description */}
+            <MetaField
+              label="Search Description"
+              value={assets.blog_search_description || ""}
+              placeholder="AI did not return a search description — retry or fill manually"
+              copyTestid="copy-blog-search-description"
+              testid="blog-search-description-value"
+              helper={
+                assets.blog_search_description
+                  ? `${assets.blog_search_description.length} / 150 chars${
+                      assets.blog_search_description.includes("7038437427") ? " · 7038437427 ✓" : " · missing phone ⚠"
+                    }`
+                  : null
+              }
+            />
+
+            {/* Labels */}
+            <MetaField
+              label="Labels · 6 LSI keywords"
+              value={assets.blog_labels || ""}
+              placeholder="AI did not return labels — retry or fill manually"
+              copyTestid="copy-blog-labels"
+              testid="blog-labels-value"
+              helper={
+                assets.blog_labels
+                  ? (() => {
+                      const arr = assets.blog_labels.split(",").map((s) => s.trim()).filter(Boolean);
+                      const hasBest = arr.some((s) => s.toLowerCase().startsWith("best "));
+                      return `${arr.length} label${arr.length === 1 ? "" : "s"} · ${
+                        hasBest ? "\"Best\" modifier ✓" : "\"Best\" modifier missing ⚠"
+                      }`;
+                    })()
+                  : null
+              }
+              chips={
+                assets.blog_labels
+                  ? assets.blog_labels
+                      .split(",")
+                      .map((s) => s.trim())
+                      .filter(Boolean)
+                  : []
+              }
+            />
+
+            {/* Slug */}
+            {assets.slug && (
+              <MetaField
+                label="Permalink Slug"
+                value={assets.slug}
+                copyTestid="copy-slug"
+                testid="blog-slug-value"
+                mono
+              />
+            )}
+          </div>
+        </div>
+
+        {/* Post Body */}
+        <div className="mb-2 text-[10px] uppercase tracking-[0.22em] text-[#7a7a7a]">
+          Post Body Content
+        </div>
+        <HtmlBlock html={assets.blog_body || assets.blog_html} testid="preview-blog" />
       </TabsContent>
 
       {/* 6. GBP Post */}

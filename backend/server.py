@@ -185,6 +185,11 @@ class GeneratedAssets(BaseModel):
     reels_script: Optional[str] = None
     facebook_post: Optional[str] = None
     whatsapp_drip: Optional[str] = None
+    # ---- Blogger structured fields (2026-02-03) ----
+    blog_title: Optional[str] = None
+    blog_search_description: Optional[str] = None
+    blog_labels: Optional[str] = None
+    blog_body: Optional[str] = None
 
 
 class PublishRequest(BaseModel):
@@ -398,8 +403,9 @@ OUTPUT CONTRACT — emit ONLY the 3 delimited blocks below, in this exact order.
 
 <BLOG_POST>
 <h3>SLUG:</h3><p>[lowercase kebab-case, ends with -location-pune]</p>
-<h3>H1:</h3><h1>[keyword-rich H1]</h1>
-<h3>LSI KEYWORDS (6, one starting with "Best"):</h3><ul><li>…</li>×6</ul>
+<h3>POST TITLE:</h3><h1>[compelling, keyword-rich Blogger post title — same as the on-page H1]</h1>
+<h3>SEARCH DESCRIPTION:</h3><p>[Blogger meta description, STRICTLY UNDER 150 characters, MUST contain the phone "7038437427" verbatim, must include the location name, no line breaks]</p>
+<h3>LABELS:</h3><p>[EXACTLY 6 HIGH-VOLUME LSI keywords, comma-separated on ONE line, no numbering. AT LEAST 1 of the 6 MUST begin with the modifier "Best " (e.g., "Best Modular Kitchen in Ravet", "Best Acrylic Kitchen in PCMC"). Each keyword is a real transactional Pune search phrase — never a generic word. Example line: "Modular Kitchen Wakad, Interior Designer Wakad Pune, Turnkey Home Interiors, PUR Edge Banding, IS 710 BWP Plywood, Best Modular Kitchen in Wakad"]</p>
 <h3>ARTICLE (450 words):</h3>
 [450-word deep-dive technical guide using h2/h3/p covering: material physics of BWP Marine-Grade IS:710 core, PUR (polyurethane) edge banding vs EVA hot-melt, Hettich / Hafele articulated hardware selection, factory-to-site laser alignment, and 45-day handover milestones. End with a <p> containing <a href="tel:+917038437427">7038437427</a> and <a href="https://sagateshwar.in">sagateshwar.in</a>.]
 </BLOG_POST>
@@ -620,8 +626,42 @@ async def _generate_technical(category: str, location: str, landmark: str, chall
     blog = _sanitize_guardrails(_extract("BLOG_POST", raw))
     gbp = _sanitize_guardrails(_extract("GBP_POST", raw))
 
-    slug_match = re.search(r'SLUG:\s*</h3>\s*<p>([^<]+)</p>', blog, re.IGNORECASE) if blog else None
-    slug = (slug_match.group(1).strip().lower() if slug_match else "")
+    # ---- Parse Blogger sub-fields from the blog block ----
+    def _match(label: str, block: str, tag: str = "p"):
+        m = re.search(
+            rf'{re.escape(label)}[^<]*</h3>\s*<{tag}[^>]*>(.*?)</{tag}>',
+            block,
+            re.IGNORECASE | re.DOTALL,
+        )
+        return re.sub(r'\s+', ' ', (m.group(1) if m else '')).strip()
+
+    slug_val = _match("SLUG:", blog)
+    blog_title = _match("POST TITLE:", blog, "h1") or _match("H1:", blog, "h1")
+    blog_search_description = _match("SEARCH DESCRIPTION:", blog)
+    blog_labels_raw = _match("LABELS:", blog)
+
+    # Ensure at least one label starts with "Best " — if the model missed it, prepend a fallback
+    labels = [x.strip() for x in blog_labels_raw.split(",") if x.strip()] if blog_labels_raw else []
+    if labels and not any(x.lower().startswith("best ") for x in labels):
+        labels = [f"Best {category} in {location}"] + labels
+        labels = labels[:6]
+    blog_labels = ", ".join(labels) if labels else None
+
+    # Ensure search description contains the phone number — append if missing
+    if blog_search_description and "7038437427" not in blog_search_description:
+        appended = f"{blog_search_description} · 7038437427"
+        blog_search_description = appended[:150]
+
+    # Extract the article body (everything after the "ARTICLE" header, or fall back to the whole block minus metadata)
+    body_match = re.search(
+        r'<h3>ARTICLE[^<]*</h3>\s*(.*)$',
+        blog,
+        re.IGNORECASE | re.DOTALL,
+    )
+    blog_body = body_match.group(1).strip() if body_match else blog
+
+    # Slug fallback
+    slug = (slug_val or "").lower()
     if not slug:
         cat_part = re.sub(r"[^a-z0-9]+", "-", category.lower()).strip("-")
         loc_part = re.sub(r"[^a-z0-9]+", "-", location.lower()).strip("-")
@@ -635,6 +675,8 @@ async def _generate_technical(category: str, location: str, landmark: str, chall
     featured = (image_urls or [None])[0]
     hero_alt = f"{category} executed by Shri Sagateshwar India in {location}, Pune"
     blog = _inject_hero_image(blog, featured, hero_alt)
+    # Also inject hero into the standalone body (so downstream previews stay consistent)
+    blog_body = _inject_hero_image(blog_body, featured, hero_alt)
     blogger_permalink = f"{BRAND_SITE}/{slug}" if slug else None
 
     return {
@@ -644,6 +686,10 @@ async def _generate_technical(category: str, location: str, landmark: str, chall
         "slug": slug,
         "featured_image_url": featured,
         "blogger_permalink": blogger_permalink,
+        "blog_title": blog_title or None,
+        "blog_search_description": blog_search_description or None,
+        "blog_labels": blog_labels or None,
+        "blog_body": blog_body or None,
     }
 
 
@@ -695,6 +741,10 @@ async def _gemini_generate(
         featured_image_url=tech["featured_image_url"],
         blogger_permalink=tech["blogger_permalink"],
         landing_page=tech["landing_page"],
+        blog_title=tech.get("blog_title"),
+        blog_search_description=tech.get("blog_search_description"),
+        blog_labels=tech.get("blog_labels"),
+        blog_body=tech.get("blog_body"),
         psychology_angles=creative["psychology_angles"],
         cinematic_render=creative["cinematic_render"],
         visual_prompts=creative["visual_prompts"],
