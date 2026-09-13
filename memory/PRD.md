@@ -79,6 +79,14 @@ Full-stack Marketing Command Dashboard for interior design brand 'Shri Sagateshw
 - **Settings page** — new "Blogger Autofill · Chrome Companion" card with Download button and 3-step Load Unpacked guide
 - **GBP tab — Live Blogger URL swap**: `blogger_last_post_url` added to the `Settings` model. GBP tab renders an inline URL input; typing live-swaps every `[Paste your Blogger Post URL]` placeholder in the rendered GBP text; blur persists to Settings so the URL is reused across reloads. Copy Post Text button always copies the substituted version. Verified: placeholder swap works, "✓ Placeholder swapped" status shows, URL persists to Mongo
 
+## Implemented (2026-02-03 — PWA Support)
+- `public/manifest.json` — name "Shri Design Hub · Sagateshwar India", short_name "ShriDesign", background/theme `#000000`, display `standalone`, 3 icons (192, 512, maskable-512)
+- `public/sw.js` service worker — cache-first for static assets, network-first for navigations with offline shell fallback, `/api/*` never cached
+- Icons generated via PIL (gold "S" on black, 192 / 512 / maskable-512 / 180 apple-touch)
+- `index.html` updated — manifest linked, apple-touch-icon linked, apple-mobile-web-app metas added, `<title>` set to "Shri Design Hub · Sagateshwar India"
+- `index.js` registers the service worker on window load
+- Verified in browser: SW active with scope `/`, manifest parsed with all fields, theme-color meta `#000000`, app remains fully functional
+
 ## Personas
 - **Primary**: Ashok Kumar (owner) — publishes 1 campaign per completed site
 - **Future**: Sales lead — could reuse history for follow-up outreach
